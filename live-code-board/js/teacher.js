@@ -117,6 +117,30 @@ function roomView(user, code) {
   const base = `rooms/${code}`;
   let data = null, selected = null, onlyHands = false, sound = false;
   const cards = new Map();
+  let templates = DEFAULT_TEMPLATES;
+  const tplRef = ref(fb.db, `teachers/${user.uid}/templates`);
+  unsubs.push(onValue(tplRef, (s) => {
+    const v = s.val();
+    templates = typeof v === 'string' && v.trim() ? v.split('\n').map((x) => x.trim()).filter(Boolean) : DEFAULT_TEMPLATES;
+    D?.renderChips?.();
+  }));
+  function editTemplates() {
+    const ta = h('textarea', { rows: 10 });
+    ta.value = templates.join('\n');
+    const dlg = h('dialog', {}, h('form', { method: 'dialog', style: 'display:flex;flex-direction:column;gap:10px' },
+      h('h2', { style: 'font-size:20px', text: '빠른 답변 편집' }),
+      h('p', { class: 'muted', style: 'margin:0;font-size:14px', text: '한 줄에 하나씩 적어요. 모든 방에서 함께 쓰여요. 다 지우면 기본 목록으로 돌아가요.' }),
+      ta,
+      h('div', { class: 'row', style: 'justify-content:flex-end' },
+        h('button', { class: 'btn', value: 'cancel', text: '취소' }),
+        h('button', { class: 'btn primary', value: 'ok', text: '저장' }))));
+    document.body.append(dlg);
+    dlg.addEventListener('close', () => {
+      if (dlg.returnValue === 'ok') set(tplRef, ta.value.slice(0, 5000)).then(() => toast('저장했어요')).catch(fail);
+      dlg.remove();
+    });
+    dlg.showModal();
+  }
   const prevHands = new Set();
 
   const titleEl = h('h1', { text: '…' });
@@ -247,27 +271,44 @@ function roomView(user, code) {
     };
     D.handBtn.onclick = () => update(ref(fb.db, `${base}/students/${uid}`), { hand: false, handAt: null }).catch(fail);
     D.pvBtn.onclick = () => { D.pvOn = !D.pvOn; refreshPv(); };
-    const sendBtn = h('button', { class: 'btn primary', type: 'submit', text: '학생에게 보내기' });
+    const sendBtn = h('button', { class: 'btn', type: 'submit', value: 'send', text: '답변으로 보내기' });
+    const applyBtn = h('button', { class: 'btn primary hidden', type: 'submit', value: 'apply', text: '⚡ 학생 작업 칸에 바로 적용' });
+    replyCode.addEventListener('input', () => applyBtn.classList.toggle('hidden', !replyCode.value.trim()));
+    const chips = h('div', { class: 'row' });
+    D.renderChips = () => chips.replaceChildren(...templates.map((t) => h('button', {
+      class: 'btn small', type: 'button', text: t, title: '누르면 바로 보내요',
+      onclick: () => sendReply({ text: t, lowerHand: /해결/.test(t) }),
+    })), h('button', { class: 'btn small', type: 'button', text: '✏️ 편집', onclick: editTemplates }));
+    D.renderChips();
     const form = h('form', { style: 'display:flex;flex-direction:column;gap:8px' },
-      h('h3', { style: 'font-size:16px', text: '답변 보내기' }),
+      h('h3', { style: 'font-size:16px', text: '⚡ 빠른 답변 (누르면 바로 보내져요 · "해결"이 들어간 답변은 손도 내려요)' }),
+      chips,
+      h('h3', { style: 'font-size:16px;margin-top:6px', text: '직접 답변·고쳐 주기' }),
       replyText,
       h('div', { class: 'row' },
-        h('button', { class: 'btn small', type: 'button', text: '학생 내용 가져와서 고치기', onclick: () => { replyCode.value = data.students[uid]?.content || ''; replyCode.focus(); } })),
+        h('button', { class: 'btn small', type: 'button', text: '학생 내용 가져와서 고치기', onclick: () => { replyCode.value = data.students[uid]?.content || ''; replyCode.dispatchEvent(new Event('input')); replyCode.focus(); } })),
       replyCode,
-      h('label', { class: 'row', style: 'font-size:14px' }, lower, '보내면서 손 내리기'),
-      h('div', { class: 'row' }, sendBtn));
+      h('label', { class: 'row', style: 'font-size:14px' }, lower, '보내면서 손 내리기 (해결됨)'),
+      h('div', { class: 'row' }, sendBtn, applyBtn),
+      h('p', { class: 'muted', style: 'font-size:13px;margin:0', text: '"바로 적용"을 누르면 고친 코드가 학생 작업 칸에 즉시 들어가요. 학생은 "되돌리기"로 원래 내용으로 돌아갈 수 있어요.' }));
+    async function sendReply({ text = '', code = '', apply = false, lowerHand = lower.checked }) {
+      try {
+        await set(push(ref(fb.db, `${base}/replies/${uid}`)), { text, code, apply, at: serverTimestamp() });
+        if (lowerHand) await update(ref(fb.db, `${base}/students/${uid}`), { hand: false, handAt: null });
+        toast(apply ? '학생 화면에 바로 적용했어요' : '보냈어요');
+        return true;
+      } catch (ex) { fail(ex); return false; }
+    }
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
+      const apply = e.submitter?.value === 'apply';
       const text = replyText.value.trim(), codeV = replyCode.value;
       if (!text && !codeV.trim()) return toast('보낼 내용을 적어 주세요');
-      sendBtn.disabled = true;
-      try {
-        await set(push(ref(fb.db, `${base}/replies/${uid}`)), { text, code: codeV.trim() ? codeV : '', at: serverTimestamp() });
-        if (lower.checked) await update(ref(fb.db, `${base}/students/${uid}`), { hand: false, handAt: null });
-        replyText.value = ''; replyCode.value = '';
-        toast('보냈어요');
-      } catch (ex) { fail(ex); }
-      sendBtn.disabled = false;
+      sendBtn.disabled = applyBtn.disabled = true;
+      if (await sendReply({ text, code: codeV.trim() ? codeV : '', apply: apply && !!codeV.trim() })) {
+        replyText.value = ''; replyCode.value = ''; applyBtn.classList.add('hidden');
+      }
+      sendBtn.disabled = applyBtn.disabled = false;
     });
 
     detail.replaceChildren(
@@ -317,7 +358,7 @@ function roomView(user, code) {
     if (D.pvOn) { clearTimeout(D.pvT); D.pvT = setTimeout(refreshPv, 600); }
     const reps = Object.values(data.replies?.[D.uid] || {}).sort((a, b) => (b.at || 0) - (a.at || 0));
     D.hist.replaceChildren(...(reps.length ? reps.map((r) => h('div', { class: 'reply' },
-      h('div', { class: 'muted', style: 'font-size:12px', text: ago(r.at) }),
+      h('div', { class: 'muted', style: 'font-size:12px', text: ago(r.at) + (r.apply ? ' · ⚡ 바로 적용' : '') }),
       r.text ? h('p', { text: r.text }) : null,
       r.code ? h('pre', { class: 'code', style: 'max-height:160px', text: r.code }) : null))
       : [h('p', { class: 'muted', style: 'font-size:14px;margin:0', text: '아직 보낸 답변이 없어요.' })]));
@@ -386,6 +427,17 @@ function roomView(user, code) {
     } catch { /* 소리 없이 진행 */ }
   }
 }
+
+const DEFAULT_TEMPLATES = [
+  '잘했어요! 이대로 계속 진행해 보세요 👍',
+  '괄호와 따옴표 짝이 맞는지 확인해 보세요.',
+  '오타(철자, 대소문자)를 한 번 확인해 보세요.',
+  '프롬프트에 역할·대상·원하는 형식을 넣어 보세요.',
+  '원하는 결과 예시를 한 줄 넣어 보세요.',
+  '조건을 하나씩 나눠서 번호로 적어 보세요.',
+  '잠깐 기다려 주세요, 곧 자리로 갈게요.',
+  '해결됐어요! 손을 내릴게요.',
+];
 
 function makeQr(text) { const q = qrcode(0, 'M'); q.addData(text); q.make(); return q; }
 function qrBox(text, size) {

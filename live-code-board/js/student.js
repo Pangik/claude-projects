@@ -159,8 +159,23 @@ function board(room, uid, meta0, cur, myName) {
 
   // 선생님 답변
   let seen = -1;
+  let known = null; // 처음 불러올 때 이미 있던 답변은 자동 적용하지 않음
+  const undoBar = h('div', { class: 'notice info hidden', role: 'status', style: 'margin-bottom:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap' });
+  editor.before(undoBar);
   onValue(ref(fb.db, `${base}/replies/${uid}`), (s) => {
     const list = Object.entries(s.val() || {}).map(([id, r]) => ({ id, ...r })).sort((a, b) => (b.at || 0) - (a.at || 0));
+    if (known) {
+      const fresh = list.filter((r) => !known.has(r.id) && r.apply && r.code);
+      if (fresh.length) {
+        const before = editor.value;
+        editor.value = fresh[0].code; schedule(); push();
+        undoBar.replaceChildren(h('span', { style: 'flex:1', text: '⚡ 선생님이 내 작업을 바로 고쳐 줬어요.' }),
+          h('button', { class: 'btn small', type: 'button', text: '되돌리기', onclick: () => { editor.value = before; schedule(); push(); undoBar.classList.add('hidden'); toast('원래 내용으로 돌렸어요'); } }),
+          h('button', { class: 'btn small', type: 'button', text: '확인', onclick: () => undoBar.classList.add('hidden') }));
+        undoBar.classList.remove('hidden');
+      }
+    }
+    known = new Set(list.map((r) => r.id));
     if (!list.length) return repliesList.replaceChildren(h('p', { class: 'muted', text: '아직 답변이 없어요.' }));
     repliesList.replaceChildren(...list.map((r) => {
       const el = h('div', { class: 'reply' }, h('div', { class: 'meta', text: '선생님 · ' + ago(r.at) }));
