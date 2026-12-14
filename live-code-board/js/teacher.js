@@ -3,6 +3,7 @@ import {
   onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signInWithCredential, signOut,
   ref, get, set, update, remove, push, onValue, serverTimestamp,
 } from './common.js';
+import qrcode from './qr.js';
 
 const root = $('#app');
 const fb = setup();
@@ -130,7 +131,8 @@ function roomView(user, code) {
   const empty = h('div', { class: 'panel', style: 'margin:30px auto;text-align:center' },
     h('p', { class: 'muted', style: 'margin:0', text: '학생 주소로 들어오면 여기에 학생들이 나타나요.' }),
     h('div', { class: 'big', text: code }),
-    h('p', { style: 'word-break:break-all;margin:0', text: studentUrl(code) }));
+    qrBox(studentUrl(code), '220px'),
+    h('p', { style: 'word-break:break-all;margin:8px 0 0', text: studentUrl(code) }));
 
   root.replaceChildren(
     h('header', { class: 'top' },
@@ -138,7 +140,7 @@ function roomView(user, code) {
       titleEl,
       h('span', { class: 'pill' }, '방 코드 ', h('b', { text: code })),
       counts, h('span', { class: 'sp' }),
-      h('button', { class: 'btn small', type: 'button', text: '코드 크게 보기', onclick: showBig }),
+      h('button', { class: 'btn small', type: 'button', text: 'QR·코드 크게 보기', onclick: showBig }),
       h('button', { class: 'btn small', type: 'button', text: '학생 주소 복사', onclick: () => copyText(studentUrl(code)) }),
       h('button', { class: 'btn small primary', type: 'button', text: '📢 전체에 공유', onclick: () => broadcastDialog() }),
       bcClear, handFilter, soundBtn, openBtn),
@@ -361,7 +363,10 @@ function roomView(user, code) {
 
   function showBig() {
     const dlg = h('dialog', { style: 'width:min(900px,96vw);text-align:center' },
-      h('p', { class: 'muted', style: 'margin:0', text: '학생 주소' }),
+      qrBox(studentUrl(code), 'min(52vh,420px)'),
+      h('p', { class: 'muted', style: 'margin:6px 0 0', text: '휴대폰 카메라로 찍으면 방 코드가 들어간 채로 열려요' }),
+      h('p', { style: 'margin:6px 0 0' }, h('a', { href: qrDataUrl(studentUrl(code)), download: `학생접속-QR-${code}.gif`, text: 'QR 이미지 저장' })),
+      h('p', { class: 'muted', style: 'margin:16px 0 0', text: '학생 주소' }),
       h('p', { style: 'font-size:clamp(16px,2.4vw,26px);word-break:break-all;margin:4px 0 0', text: studentUrl(code).replace(/^https?:\/\//, '') }),
       h('p', { class: 'muted', style: 'margin:18px 0 0', text: '방 코드' }),
       h('div', { class: 'big', text: code }),
@@ -381,5 +386,15 @@ function roomView(user, code) {
     } catch { /* 소리 없이 진행 */ }
   }
 }
+
+function makeQr(text) { const q = qrcode(0, 'M'); q.addData(text); q.make(); return q; }
+function qrBox(text, size) {
+  const box = h('div', { style: `width:${size};height:${size};margin:8px auto 0;background:#fff;padding:10px;border-radius:12px` });
+  box.innerHTML = makeQr(text).createSvgTag({ cellSize: 4, margin: 0, scalable: true }); // 우리가 만든 SVG
+  box.firstElementChild?.setAttribute('style', 'width:100%;height:100%;display:block');
+  box.firstElementChild?.setAttribute('aria-label', '학생 접속 QR 코드');
+  return box;
+}
+function qrDataUrl(text) { return makeQr(text).createDataURL(10, 4); }
 
 function fail(e) { console.error(e); toast('저장하지 못했어요. 권한이나 연결을 확인해 주세요.'); }
