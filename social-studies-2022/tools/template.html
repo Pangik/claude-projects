@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f4c5c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="사회과 과목">
+<title>고교 사회과 과목 지도</title>
+<meta name="claude:search" content="2022 개정 교육과정 고등학교 사회(역사/도덕 포함) 교과군 과목 23개를 공통·일반 선택·진로 선택·융합 선택 네 단계의 지도로 보여 주는 안내 페이지입니다. 과목을 누르면 학점, 평가 방식, 단원과 성취기준이 펼쳐지고, 지리·역사·일반사회·윤리 영역별로 거르거나 검색할 수 있습니다. 교육과정 편람, 선택과목 가이드와 비슷합니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@500;700&family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0f1416);--ink:light-dark(#151a1c,#e9eef0);--mute:light-dark(#5b666b,#9aa7ad);
+--line:light-dark(#e2e6e8,#263035);--card:light-dark(#ffffff,#161d20);--soft:light-dark(#f3f6f7,#121a1d);
+--band:light-dark(#0f4c5c,#0b3440);--accent:#ff6b35;
+--geo:light-dark(#0f7c7a,#3fc1bd);--his:light-dark(#b3372f,#f07a6f);--soc:light-dark(#2f5bd3,#7d9cff);--eth:light-dark(#8a3f8f,#d58bd9);--int:light-dark(#3d4a50,#c3ced3)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"IBM Plex Sans KR","Noto Sans KR",sans-serif;line-height:1.15;margin:0}
+.band{padding-block:clamp(24px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+header.band{padding-top:max(clamp(24px,4vw,56px),env(safe-area-inset-top,0px))}
+body{-webkit-text-size-adjust:100%}
+.wrap{max-width:1240px;margin:0 auto}
+header{background:var(--band);color:#fff}
+header h1{font-size:clamp(30px,4.6vw,48px)}
+header p{margin:12px 0 0;max-width:62ch;color:#d6e6ea}
+.facts{display:flex;flex-wrap:wrap;gap:12px 32px;margin-top:22px}
+.facts b{display:block;font:700 30px/1 "IBM Plex Sans KR",sans-serif;color:#fff}
+.facts span{font-size:14px;color:#bcd6dc}
+.tools{display:flex;flex-wrap:wrap;-webkit-tap-highlight-color:transparent;gap:8px;align-items:center;margin-bottom:18px}
+.chip{font:500 15px "Noto Sans KR",sans-serif;min-height:44px;padding:0 16px;border-radius:22px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+.chip i{width:10px;height:10px;border-radius:50%;background:var(--c)}
+.chip[aria-pressed=true]{border-color:var(--ink);background:var(--ink);color:var(--bg)}
+#q{font:16px "Noto Sans KR",sans-serif;min-height:44px;padding:0 14px;border-radius:22px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);flex:1 1 220px;max-width:340px;margin-left:auto}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.map{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.col{background:var(--soft);border-radius:14px;padding:14px}
+.col h2{font-size:18px;display:flex;justify-content:space-between;align-items:baseline}
+.col h2 small{font:400 13px "Noto Sans KR",sans-serif;color:var(--mute)}
+.col p{font-size:13px;color:var(--mute);margin:4px 0 12px}
+.tile{display:block;width:100%;text-align:left;border:0;border-left:5px solid var(--c);background:var(--card);color:var(--ink);border-radius:8px;padding:10px 12px;margin-bottom:8px;cursor:pointer;font:inherit;box-shadow:0 1px 2px #0000001a}
+.tile b{display:block;font:700 16px/1.3 "IBM Plex Sans KR","Noto Sans KR",sans-serif}
+.tile span{font-size:13px;color:var(--mute)}
+.tile em{font-style:normal;font-size:12px;font-weight:700;color:#fff;background:var(--accent);border-radius:4px;padding:1px 6px;margin-left:6px;vertical-align:2px}
+.tile[aria-current=true]{outline:2.5px solid var(--c);outline-offset:1px}
+.tile.dim{opacity:.28}
+.arrow{display:none}
+#detail{border-top:6px solid var(--c,var(--band));background:var(--card)}
+.dhead{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:24px 40px}
+.dhead h2{font-size:clamp(28px,4vw,42px);color:var(--c)}
+.kind{font-size:14px;font-weight:700;color:var(--mute);margin-bottom:8px}
+.dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 16px;margin:0;font-size:15px;align-self:start;background:var(--soft);border-radius:12px;padding:16px}
+.dl dt{color:var(--mute)}.dl dd{margin:0;font-weight:500}
+.units{margin-top:28px;display:grid;gap:10px}
+details{border:1px solid var(--line);border-radius:10px;background:var(--card)}
+summary{cursor:pointer;padding:14px 16px;font:700 17px/1.35 "IBM Plex Sans KR","Noto Sans KR",sans-serif;list-style:none;display:flex;gap:12px;align-items:baseline}
+summary::-webkit-details-marker{display:none}
+summary .n{color:var(--c);font-size:22px;min-width:1.2em}
+summary .cnt{margin-left:auto;font:400 13px "Noto Sans KR",sans-serif;color:var(--mute);white-space:nowrap}
+details ul{margin:0;padding:0 16px 14px 16px;list-style:none}
+details li{padding:8px 0;border-top:1px dashed var(--line);font-size:15px}
+details code{font:500 13px ui-monospace,monospace;color:var(--c);display:block}
+.hint{color:var(--mute);font-size:14px;margin:18px 0 0}
+.info{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.info h3{font-size:18px;margin-bottom:8px}
+.info p,.info li{font-size:15px;color:var(--mute);margin:0}
+.info ul{padding-left:18px;margin:0}
+.big{font:700 34px/1 "IBM Plex Sans KR",sans-serif;color:var(--band);display:block;margin-bottom:6px}
+:root[data-theme=dark] .big{color:#7fd0e0}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .big{color:#7fd0e0}}
+footer{background:var(--soft);font-size:14px;color:var(--mute)}
+footer a{color:inherit}
+footer ul{padding-left:18px;margin:8px 0 0}
+@media(max-width:900px){.map{grid-template-columns:repeat(2,minmax(0,1fr))}.info{grid-template-columns:minmax(0,1fr)}.dhead{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:520px){.map{grid-template-columns:minmax(0,1fr)}#q{max-width:none;margin-left:0}}
+@media(prefers-reduced-motion:no-preference){.tile{transition:opacity .2s}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <h1>고등학교 사회 교과, 23개 과목 한눈에 보기</h1>
+  <p>2022 개정 교육과정(교육부 고시 제2022-33호)에 따른 고등학교 사회(역사/도덕 포함) 교과군 과목입니다. 사회과 19과목과 도덕과 윤리 4과목을 함께 담았습니다. 과목을 누르면 학점과 평가 방식, 단원별 성취기준을 볼 수 있습니다.</p>
+  <div class="facts" id="facts"></div>
+</div></header>
+
+<main>
+<section class="band"><div class="wrap">
+  <div class="tools" role="group" aria-label="영역 필터" id="chips"></div>
+  <div class="map" id="map"></div>
+</div></section>
+
+<section class="band" id="detail" aria-live="polite"><div class="wrap" id="dbody"></div></section>
+
+<section class="band"><div class="wrap info">
+  <div><span class="big">8 + 6학점</span><h3>꼭 들어야 하는 학점</h3><p>사회 교과(군) 필수 이수 학점은 8학점(통합사회1·2)이고, 한국사 6학점(한국사1·2)은 이와 별도로 이수합니다.</p></div>
+  <div><span class="big">4학점 ±1</span><h3>선택 과목의 기본 학점</h3><p>일반·진로·융합 선택 과목은 모두 기본 4학점(한 학기 분량)이며 1학점 범위에서 늘리거나 줄여 편성할 수 있습니다. 1학점은 50분 수업 16회입니다.</p></div>
+  <div><span class="big">A~E</span><h3>평가 방식</h3><p>모든 과목에 성취도(A~E)를 매기고 5등급 상대평가를 함께 적습니다. 다만 사회·과학 융합 선택 과목은 석차 등급 없이 성취도만 기록합니다. 2028학년도 수능 사회탐구는 통합사회에서 출제됩니다.</p></div>
+</div></section>
+</main>
+
+<footer class="band"><div class="wrap">
+  <b>출처</b>
+  <ul>
+    <li>교육부 고시 제2022-33호 [별책 7] 사회과 교육과정, [별책 6] 도덕과 교육과정 (과목 구성, 단원, 성취기준)</li>
+    <li>한국교육과정평가원, 2022 개정 교육과정에 따른 최소 성취수준 보장지도 자료: 통합사회 1, 2 / 한국사 1, 2 (2024)</li>
+    <li>경기도교육청 고교학점제 안내 자료 (과목별 기본 학점, 필수 이수 학점)</li>
+    <li><a href="https://www.korea.kr/briefing/policyBriefingView.do?newsId=156607888">교육부, 2028 대학입시제도 개편 확정안 브리핑 (2023.12.27.)</a> (내신 5등급제, 융합 선택 절대평가, 수능 통합사회)</li>
+  </ul>
+  <p>과목 소개 문장은 성취기준을 바탕으로 요약한 것입니다. 학교별 개설 과목과 학점은 각 학교의 교육과정 편성표를 확인하세요.</p>
+</div></footer>
+
+<script>
+{
+const S=/*__DATA__*/[];
+const COLS=[
+ ["공통","공통 과목","고1 · 모든 학생이 이수"],
+ ["일반 선택","일반 선택","교과의 기본 이해"],
+ ["진로 선택","진로 선택","심화·진로 탐색"],
+ ["융합 선택","융합 선택","교과 융합·실생활 탐구"]];
+const AREAS=[["all","전체","var(--ink)"],["통합","통합사회","var(--int)"],["지리","지리","var(--geo)"],["역사","역사","var(--his)"],["일반사회","일반사회","var(--soc)"],["윤리","윤리","var(--eth)"]];
+const color=a=>(AREAS.find(x=>x[0]===a)||AREAS[0])[2];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+const isNew=s=>s.summary.includes("신설");
+let area="all",cur=null;
+try{area=localStorage.getItem("ss22-area")||"all"}catch(e){}
+
+const nStd=S.reduce((a,s)=>a+s.units.reduce((b,u)=>b+u.standards.length,0),0);
+document.getElementById("facts").innerHTML=[
+ [S.length,"과목"],[COLS.length,"과목 유형"],[S.filter(isNew).length,"2022 개정 신설 과목"],[nStd,"성취기준"]
+].map(([n,l])=>`<div><b>${n}</b><span>${l}</span></div>`).join("");
+
+const chips=document.getElementById("chips");
+chips.innerHTML=AREAS.map(([k,l,c])=>`<button class="chip" id="area-${k==="all"?"all":AREAS.findIndex(x=>x[0]===k)}" data-a="${k}" style="--c:${c}" aria-pressed="false">${k==="all"?"":"<i></i>"}${l}</button>`).join("")+
+ `<input id="q" type="search" placeholder="과목·단원·성취기준 검색" aria-label="검색">`;
+
+const map=document.getElementById("map");
+map.innerHTML=COLS.map(([t,h,p])=>{
+ const list=S.filter(s=>s.type===t);
+ return `<div class="col"><h2>${h}<small>${list.length}과목</small></h2><p>${p}</p>${list.map(s=>
+  `<button class="tile" data-id="${s.id}" style="--c:${color(s.area)}"><b>${esc(s.name)}${isNew(s)?"<em>신설</em>":""}</b><span>${esc(s.area)} · ${esc(s.credits.split(" ")[0])}</span></button>`).join("")}</div>`}).join("");
+
+function filter(){
+ const q=document.getElementById("q").value.trim();
+ for(const b of chips.querySelectorAll(".chip"))b.setAttribute("aria-pressed",b.dataset.a===area);
+ for(const t of map.querySelectorAll(".tile")){
+  const s=S.find(x=>x.id===t.dataset.id);
+  const okA=area==="all"||s.area===area;
+  const okQ=!q||JSON.stringify(s).includes(q);
+  t.classList.toggle("dim",!(okA&&okQ));
+ }
+}
+function show(id,scroll){
+ const s=S.find(x=>x.id===id)||S[0];cur=s.id;
+ for(const t of map.querySelectorAll(".tile"))t.setAttribute("aria-current",t.dataset.id===s.id);
+ const d=document.getElementById("detail");d.style.setProperty("--c",color(s.area));
+ const n=s.units.reduce((a,u)=>a+u.standards.length,0);
+ document.getElementById("dbody").innerHTML=`
+ <div class="dhead"><div><div class="kind">${esc(s.type)} 과목 · ${esc(s.area)} 영역</div><h2>${esc(s.name)}</h2><p>${esc(s.summary)}</p></div>
+ <dl class="dl"><dt>과목 유형</dt><dd>${esc(s.type)}</dd><dt>기본 학점</dt><dd>${esc(s.credits)}</dd><dt>평가</dt><dd>${esc(s.evaluation)}</dd><dt>구성</dt><dd>${s.units.length}개 단원 · 성취기준 ${n}개</dd></dl></div>
+ <div class="units">${s.units.map((u,i)=>`<details${i===0?" open":""}><summary><span class="n">${i+1}</span>${esc(u.title)}<span class="cnt">성취기준 ${u.standards.length}개</span></summary><ul>${
+   u.standards.map(x=>`<li><code>[${esc(x.code)}]</code>${esc(x.text)}</li>`).join("")}</ul></details>`).join("")}</div>`;
+ if(scroll)d.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"});
+}
+chips.addEventListener("click",e=>{const b=e.target.closest(".chip");if(!b)return;area=b.dataset.a;try{localStorage.setItem("ss22-area",area)}catch(_){}filter()});
+document.getElementById("q").addEventListener("input",filter);
+map.addEventListener("click",e=>{const t=e.target.closest(".tile");if(!t)return;
+ if(location.hash!=="#"+t.dataset.id){location.hash=t.dataset.id}else show(t.dataset.id,true)});
+addEventListener("hashchange",()=>show(location.hash.slice(1),true));
+filter();show(location.hash.slice(1)||S[0].id,false);
+}
+</script>
+</body>
+</html>
