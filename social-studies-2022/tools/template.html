@@ -77,6 +77,22 @@ footer a{color:inherit}
 footer ul{padding-left:18px;margin:8px 0 0}
 @media(max-width:900px){.map{grid-template-columns:repeat(2,minmax(0,1fr))}.info{grid-template-columns:minmax(0,1fr)}.dhead{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:520px){.map{grid-template-columns:minmax(0,1fr)}#q{max-width:none;margin-left:0}}
+#close{display:none}
+@media(max-width:720px){
+ header h1{font-size:28px}
+ header p{font-size:15px;margin-top:8px}
+ .facts{gap:6px 22px;margin-top:14px}.facts b{font-size:22px}.facts span{font-size:13px}
+ .tools{position:sticky;top:0;z-index:5;background:var(--bg);margin:-8px -16px 12px;padding:10px 16px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;box-shadow:0 6px 8px -8px #0003}
+ .tools::-webkit-scrollbar{display:none}
+ .chip{flex:none}
+ #q{flex:none;width:230px;margin-left:0;order:-1}
+ .col{padding:12px}
+ #detail{display:none}
+ #detail.open{display:block;position:fixed;inset:0;z-index:20;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-top:0;border-top:0}
+ #close{display:flex;align-items:center;position:sticky;top:0;z-index:2;width:calc(100% + 2*max(5vw,16px));margin:0 calc(-1*max(5vw,16px)) 16px;min-height:52px;padding:max(8px,env(safe-area-inset-top,0px)) 16px 8px;border:0;border-bottom:4px solid var(--c);background:var(--card);color:var(--ink);font:700 16px "Noto Sans KR",sans-serif;text-align:left;cursor:pointer}
+ body.lock{overflow:hidden}
+}
+@media(max-width:520px){.col .tile{margin-bottom:6px;padding:9px 11px}}
 @media(prefers-reduced-motion:no-preference){.tile{transition:opacity .2s}}
 </style>
 </head>
@@ -93,7 +109,7 @@ footer ul{padding-left:18px;margin:8px 0 0}
   <div class="map" id="map"></div>
 </div></section>
 
-<section class="band" id="detail" aria-live="polite"><div class="wrap" id="dbody"></div></section>
+<section class="band" id="detail" aria-live="polite"><button id="close" type="button" aria-label="목록으로 돌아가기">← 과목 목록</button><div class="wrap" id="dbody"></div></section>
 
 <section class="band"><div class="wrap info">
   <div><span class="big">8 + 6학점</span><h3>꼭 들어야 하는 학점</h3><p>사회 교과(군) 필수 이수 학점은 8학점(통합사회1·2)이고, 한국사 6학점(한국사1·2)은 이와 별도로 이수합니다.</p></div>
@@ -125,7 +141,7 @@ const AREAS=[["all","전체","var(--ink)"],["통합","통합사회","var(--int)"
 const color=a=>(AREAS.find(x=>x[0]===a)||AREAS[0])[2];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
 const isNew=s=>s.summary.includes("신설");
-let area="all",cur=null;
+let area="all",cur=null;const mob=matchMedia("(max-width:720px)");
 try{area=localStorage.getItem("ss22-area")||"all"}catch(e){}
 
 const nStd=S.reduce((a,s)=>a+s.units.reduce((b,u)=>b+u.standards.length,0),0);
@@ -153,8 +169,11 @@ function filter(){
   t.classList.toggle("dim",!(okA&&okQ));
  }
 }
+function close(){const d=document.getElementById("detail");d.classList.remove("open");document.body.classList.remove("lock");for(const t of map.querySelectorAll(".tile"))t.setAttribute("aria-current",false)}
 function show(id,scroll){
- const s=S.find(x=>x.id===id)||S[0];cur=s.id;
+ const s=S.find(x=>x.id===id);if(!s&&mob.matches){close();return}
+ const ss=s||S[0];return render(ss,scroll)}
+function render(s,scroll){cur=s.id;
  for(const t of map.querySelectorAll(".tile"))t.setAttribute("aria-current",t.dataset.id===s.id);
  const d=document.getElementById("detail");d.style.setProperty("--c",color(s.area));
  const n=s.units.reduce((a,u)=>a+u.standards.length,0);
@@ -163,6 +182,7 @@ function show(id,scroll){
  <dl class="dl"><dt>과목 유형</dt><dd>${esc(s.type)}</dd><dt>기본 학점</dt><dd>${esc(s.credits)}</dd><dt>평가</dt><dd>${esc(s.evaluation)}</dd><dt>구성</dt><dd>${s.units.length}개 단원 · 성취기준 ${n}개</dd></dl></div>
  <div class="units">${s.units.map((u,i)=>`<details${i===0?" open":""}><summary><span class="n">${i+1}</span>${esc(u.title)}<span class="cnt">성취기준 ${u.standards.length}개</span></summary><ul>${
    u.standards.map(x=>`<li><code>[${esc(x.code)}]</code>${esc(x.text)}</li>`).join("")}</ul></details>`).join("")}</div>`;
+ if(mob.matches){d.classList.add("open");document.body.classList.add("lock");d.scrollTop=0;return}
  if(scroll)d.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"});
 }
 chips.addEventListener("click",e=>{const b=e.target.closest(".chip");if(!b)return;area=b.dataset.a;try{localStorage.setItem("ss22-area",area)}catch(_){}filter()});
@@ -170,7 +190,9 @@ document.getElementById("q").addEventListener("input",filter);
 map.addEventListener("click",e=>{const t=e.target.closest(".tile");if(!t)return;
  if(location.hash!=="#"+t.dataset.id){location.hash=t.dataset.id}else show(t.dataset.id,true)});
 addEventListener("hashchange",()=>show(location.hash.slice(1),true));
-filter();show(location.hash.slice(1)||S[0].id,false);
+document.getElementById("close").addEventListener("click",()=>{const id=cur;if(location.hash.length>1)location.hash="";else close();const t=map.querySelector(`.tile[data-id="${id}"]`);if(t)t.focus({preventScroll:false})});
+addEventListener("keydown",e=>{if(e.key==="Escape"&&mob.matches)document.getElementById("close").click()});
+filter();show(location.hash.slice(1)||(mob.matches?"":S[0].id),false);
 }
 </script>
 </body>
