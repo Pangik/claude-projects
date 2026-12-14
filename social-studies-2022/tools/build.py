@@ -3,6 +3,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 from meta import META
 from guide import GUIDE, MAJORS
 from collections import Counter
+from links import TERMS, find
 raw = sys.argv[1]; tpl = sys.argv[2]; out = sys.argv[3]
 EVAL = {"공통":"성취도(A~E) + 5등급 상대평가 병기","일반 선택":"성취도(A~E) + 5등급 상대평가 병기",
         "진로 선택":"성취도(A~E) + 5등급 상대평가 병기","융합 선택":"성취도(A~E)만 산출 (석차 등급 없음)"}
@@ -40,6 +41,27 @@ for s in subjects:
     s["majors"] = [[dept, f] for dept, (f, subs) in MAJORS.items() if s["name"] in subs]
     co = Counter(o for dept, (f, subs) in MAJORS.items() if s["name"] in subs for o in subs if o != s["name"])
     s["related"] = [[NAME2ID[o], n] for o, n in co.most_common(4)]
+# 공통 과목 → 선택 과목 연계: 공통 과목 성취기준의 핵심어가 선택 과목 성취기준에 나오는 곳
+ORDER = {"일반 선택": 0, "진로 선택": 1, "융합 선택": 2}
+electives = [s for s in subjects if s["type"] != "공통"]
+for c in subjects:
+    if c["type"] != "공통":
+        continue
+    for u in c["units"]:
+        links = {}
+        for st in u["standards"]:
+            for t in TERMS[st["code"]]:
+                for e in electives:
+                    for eu in e["units"]:
+                        for es in eu["standards"]:
+                            if find(t, es["text"]):
+                                k = (e["id"], eu["title"])
+                                d = links.setdefault(k, {"terms": [], "codes": []})
+                                if t not in d["terms"]: d["terms"].append(t)
+                                if es["code"] not in d["codes"]: d["codes"].append(es["code"])
+        u["links"] = sorted([[sid, ut, d["terms"], d["codes"]] for (sid, ut), d in links.items()],
+                            key=lambda x: (ORDER[next(e["type"] for e in electives if e["id"] == x[0])], -len(x[3])))
+        u["terms"] = sorted({t for st in u["standards"] for t in TERMS[st["code"]]}, key=lambda t: t)
 html = open(tpl, encoding="utf-8").read().replace("/*__DATA__*/[]", json.dumps(subjects, ensure_ascii=False))
 open(out, "w", encoding="utf-8").write(html)
 print(len(subjects), "subjects,", sum(len(u["standards"]) for s in subjects for u in s["units"]), "standards")
