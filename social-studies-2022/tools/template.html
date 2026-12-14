@@ -184,6 +184,13 @@ a.tile{text-decoration:none}
 .mj{display:grid;gap:12px}.mj b{display:block;font-size:14px;color:var(--c);margin-bottom:6px}
 .ctiles .tile small b{display:inline;font-size:13px;color:var(--ink)}
 .subj .box{margin-top:24px}
+.lsum{display:grid;gap:10px;margin-bottom:16px}.lsum b{display:block;font-size:14px;color:var(--mute);margin-bottom:6px}
+.lsum a{font-size:14px;padding:4px 10px;border-radius:14px;border:1.5px solid var(--c);color:var(--ink);text-decoration:none;min-height:32px;display:inline-flex;align-items:center}
+.lunits{display:grid;gap:10px}
+.lbody{padding:0 16px 14px}.lbody .tags{color:var(--c);font-size:14px;margin:0 0 8px}
+.llist{list-style:none;margin:0;padding:0}.llist>li{padding:10px 0;border-top:1px dashed var(--line);font-size:15px}
+.llist a{color:var(--ink)}.ty{font-size:12px;font-weight:700;color:var(--mute);background:var(--soft);border-radius:4px;padding:1px 6px;margin-left:4px}
+.lu{font-size:14px;color:var(--mute);margin-top:4px}.lu code{font:500 12px ui-monospace,monospace;display:inline}
 </style>
 </head>
 <body>
@@ -304,6 +311,24 @@ function filter(){
 chips.addEventListener("click",e=>{const b=e.target.closest(".chip");if(!b)return;area=b.dataset.a;try{localStorage.setItem("ss22-area",area)}catch(_){}filter()});
 $("q").addEventListener("input",filter);
 
+/* 공통 과목 → 선택 과목 연계 */
+const TORD=["일반 선택","진로 선택","융합 선택"];
+function linkBlock(s){
+ const all=new Map();
+ for(const u of s.units)for(const l of u.links){const e=byId(l[0]);all.set(e.id,e)}
+ const sum=TORD.map(t=>[t,[...all.values()].filter(e=>e.type===t)]).filter(x=>x[1].length);
+ return `<div class="block"><h3>다음 학년 선택 과목과의 연계</h3>
+ <p class="lead">이 과목 성취기준의 핵심어가 일반·진로·융합 선택 과목의 성취기준에 다시 나오는 곳을 찾아 단원별로 정리했습니다. 연계된 선택 과목은 모두 ${all.size}개입니다.</p>
+ <div class="lsum">${sum.map(([t,l])=>`<div><b>${t}</b><div class="tags2">${l.map(e=>`<a href="#${e.id}" style="--c:${color(e.area)}">${esc(e.name)}</a>`).join("")}</div></div>`).join("")}</div>
+ <div class="lunits">${s.units.map((u,k)=>{
+  const g=new Map();for(const l of u.links){if(!g.has(l[0]))g.set(l[0],[]);g.get(l[0]).push(l)}
+  return `<details${k===0?" open":""}><summary><span class="n">${k+1}</span>${esc(u.title)}<span class="cnt">${g.size?`선택 과목 ${g.size}개`:"직접 연계 없음"}</span></summary>
+  <div class="lbody">${u.terms.length?`<p class="tags">공통 과목 핵심어: ${u.terms.map(t=>"#"+esc(t)).join(" ")}</p>`:""}
+  ${g.size?`<ul class="llist">${[...g].map(([id,ls])=>{const e=byId(id);return `<li><a href="#${id}"><b>${esc(e.name)}</b></a> <span class="ty">${esc(e.type)}</span>${ls.map(l=>`<div class="lu">${esc(l[1])} 단원 · ${l[2].map(t=>"#"+esc(t)).join(" ")} <code>${l[3].map(c=>"["+esc(c)+"]").join(" ")}</code></div>`).join("")}</li>`}).join("")}</ul>`
+  :`<p class="note">이 단원의 핵심어는 선택 과목 성취기준에 그대로 다시 나오지 않습니다. 이 단원 내용은 공통 과목에서 마무리되는 기초 학습입니다.</p>`}</div></details>`}).join("")}</div>
+ <p class="note">분석 방법: 교육부 고시 제2022-33호 사회과 교육과정의 성취기준 문장을 비교했습니다. 공통 과목 성취기준에 실제로 쓰인 낱말만 핵심어로 삼았고, 대괄호 안은 그 낱말이 나오는 선택 과목 성취기준 코드입니다. 같은 낱말이 쓰였다는 뜻이며, 학교 수업에서의 연계 정도는 다를 수 있습니다.</p></div>`;
+}
+
 /* 과목 페이지 */
 const FL=f=>f==="의약"?"보건·의약":f;
 function subject(s){
@@ -329,6 +354,8 @@ function subject(s){
   <td>${u.q?`<p class="q">Q. ${esc(u.q)}</p>`:""}<p class="tags">${u.concepts.map(c=>"#"+esc(c)).join(" ")}</p>
   ${u.acts.length?`<ul class="acts">${u.acts.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:""}
   <details><summary>성취기준 ${u.standards.length}개 보기</summary><ul>${u.standards.map(x=>`<li><code>[${esc(x.code)}]</code>${esc(x.text)}</li>`).join("")}</ul></details></td></tr>`).join("")}</tbody></table></div>
+
+ ${s.type==="공통"?linkBlock(s):""}
 
  ${book?`<div class="block"><h3>심화 탐구 활동 예시</h3><div class="deep">${s.deep.map(([f,t,a])=>`<div><b class="f">${esc(f)}</b><p><strong>${esc(t)}</strong>${esc(a)}</p></div>`).join("")}</div>
  <div class="box"><h4>이런 학생에게 추천해요</h4><ul>${s.rec.map(r=>`<li>${esc(r)}</li>`).join("")}</ul></div></div>`:""}
