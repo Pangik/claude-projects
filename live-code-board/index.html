@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>실시간 코드 보드</title>
+<meta name="description" content="학생이 쓰는 프롬프트와 코드를 교사가 실시간으로 보고 바로 답변·공유하는 수업용 보드">
+<link rel="stylesheet" href="css/style.css">
+<style>
+.choices{display:grid;gap:12px;margin-top:18px}
+.choice{display:block;text-decoration:none;color:inherit;border:1.5px solid var(--line);border-radius:14px;padding:16px 18px;background:var(--card)}
+.choice:hover{border-color:var(--accent)}
+.choice b{font-size:18px;display:block;margin-bottom:4px}
+.choice span{color:var(--mute);font-size:15px}
+</style>
+</head>
+<body>
+<div class="center"><div class="panel" style="width:min(520px,100%)">
+  <h2>실시간 코드 보드</h2>
+  <p class="muted" style="margin:0">학생이 프롬프트나 코드를 쓰면 선생님 화면에 바로 보이고, 선생님은 그 자리에서 답변하거나 예시를 전체에 공유할 수 있어요.</p>
+  <div class="choices">
+    <a class="choice" href="student.html" id="st"><b>🧑‍🎓 학생으로 들어가기</b><span>방 코드와 반·번호(또는 별명)만 있으면 돼요. 로그인 없음.</span></a>
+    <a class="choice" href="teacher.html" id="te"><b>🧑‍🏫 교사 대시보드</b><span>Google 계정으로 로그인해서 방을 만들고 학생들 작업을 실시간으로 봐요.</span></a>
+  </div>
+</div></div>
+<script>
+// ?emu=1 등 주소 뒤 옵션을 그대로 넘김
+if (location.search) for (const a of document.querySelectorAll('.choice')) a.href += location.search;
+</script>
+</body>
+</html>

@@ -1,0 +1,45 @@
+{
+  "rules": {
+    "teachers": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider !== 'anonymous'"
+      }
+    },
+    "rooms": {
+      "$room": {
+        ".read": "auth != null && data.child('meta/owner').val() === auth.uid",
+        ".write": "auth != null && data.child('meta/owner').val() === auth.uid",
+        ".validate": "$room.matches(/^[A-Z2-9]{5}$/)",
+        "meta": {
+          ".read": "auth != null",
+          ".write": "auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && (!data.exists() || data.child('owner').val() === auth.uid)",
+          ".validate": "newData.child('owner').val() === auth.uid && newData.child('title').isString() && newData.child('title').val().length <= 60",
+          "broadcast": {
+            "code": { ".validate": "newData.isString() && newData.val().length <= 20000" }
+          }
+        },
+        "students": {
+          "$uid": {
+            ".read": "auth != null && auth.uid === $uid",
+            ".write": "auth != null && auth.uid === $uid && root.child('rooms/' + $room + '/meta/open').val() === true",
+            "name": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 20" },
+            "content": { ".validate": "newData.isString() && newData.val().length <= 20000" },
+            "question": { ".validate": "newData.isString() && newData.val().length <= 1000" },
+            "kind": { ".validate": "newData.val().matches(/^(prompt|html|js|python|other)$/)" },
+            "hand": { ".validate": "newData.isBoolean()" },
+            "handAt": { ".validate": "newData.isNumber()" },
+            "updatedAt": { ".validate": "newData.isNumber()" },
+            "joinedAt": { ".validate": "newData.isNumber()" },
+            "$other": { ".validate": false }
+          }
+        },
+        "replies": {
+          "$uid": {
+            ".read": "auth != null && auth.uid === $uid"
+          }
+        }
+      }
+    }
+  }
+}
