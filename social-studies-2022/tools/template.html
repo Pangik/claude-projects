@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0f4c5c">
+<meta name="theme-color" content="#f4f0fc">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="사회과 과목">
 <title>고교 사회과 과목 지도</title>
@@ -14,9 +14,9 @@
 :root{color-scheme:light dark;
 --bg:light-dark(#ffffff,#0f1416);--ink:light-dark(#151a1c,#e9eef0);--mute:light-dark(#5b666b,#9aa7ad);
 --line:light-dark(#e2e6e8,#263035);--card:light-dark(#ffffff,#161d20);--soft:light-dark(#f3f6f7,#121a1d);
---band:light-dark(#16182a,#0c0d18);--accent:light-dark(#16182a,#f4f4f8);
---geo:light-dark(#00825c,#00C68D);--his:light-dark(#d10045,#ff4d85);--soc:light-dark(#0055DA,#5c9bff);--eth:light-dark(#8a6d00,#FFD400);--int:light-dark(#5003C0,#a77bff);
---geoF:#00C68D;--hisF:#FF0052;--socF:#0055DA;--ethF:#FFD400;--intF:#5003C0}
+--band:light-dark(#f4f0fc,#1b1928);--accent:light-dark(#16182a,#f4f4f8);
+--geo:light-dark(#2e8a73,#90DCCA);--his:light-dark(#c4466a,#FF95A5);--soc:light-dark(#3a6cc2,#99C2FF);--eth:light-dark(#977612,#FFDF82);--int:light-dark(#6a52b3,#B7A3E3);
+--geoF:#90DCCA;--hisF:#FF95A5;--socF:#99C2FF;--ethF:#FFDF82;--intF:#B7A3E3}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:16px}
@@ -26,12 +26,12 @@ h1,h2,h3{font-family:"IBM Plex Sans KR","Noto Sans KR",sans-serif;line-height:1.
 header.band{padding-top:max(clamp(24px,4vw,56px),env(safe-area-inset-top,0px))}
 body{-webkit-text-size-adjust:100%}
 .wrap{max-width:1240px;margin:0 auto}
-header{background:var(--band);color:#fff;border-bottom:8px solid;border-image:linear-gradient(90deg,var(--intF) 0 20%,var(--geoF) 20% 40%,var(--hisF) 40% 60%,var(--socF) 60% 80%,var(--ethF) 80%) 1}
+header{background:var(--band);color:var(--ink);border-bottom:8px solid;border-image:linear-gradient(90deg,var(--intF) 0 20%,var(--geoF) 20% 40%,var(--hisF) 40% 60%,var(--socF) 60% 80%,var(--ethF) 80%) 1}
 header h1{font-size:clamp(30px,4.6vw,48px)}
-header p{margin:12px 0 0;max-width:62ch;color:#d6e6ea}
+header p{margin:12px 0 0;max-width:62ch;color:var(--mute)}
 .facts{display:flex;flex-wrap:wrap;gap:12px 32px;margin-top:22px}
-.facts b{display:block;font:700 30px/1 "IBM Plex Sans KR",sans-serif;color:#fff}
-.facts span{font-size:14px;color:#bcd6dc}
+.facts b{display:block;font:700 30px/1 "IBM Plex Sans KR",sans-serif;color:var(--int)}
+.facts span{font-size:14px;color:var(--mute)}
 .tools{display:flex;flex-wrap:wrap;-webkit-tap-highlight-color:transparent;gap:8px;align-items:center;margin-bottom:18px}
 .chip{font:500 15px "Noto Sans KR",sans-serif;min-height:44px;padding:0 16px;border-radius:22px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:8px}
 .chip i{width:12px;height:12px;border-radius:50%;background:var(--f)}
@@ -47,7 +47,7 @@ header p{margin:12px 0 0;max-width:62ch;color:#d6e6ea}
 .tile::before{content:"";position:absolute;left:0;top:0;bottom:0;width:7px;border-radius:8px 0 0 8px;background:var(--g)}
 .tile b{display:block;font:700 16px/1.3 "IBM Plex Sans KR","Noto Sans KR",sans-serif}
 .tile span{font-size:13px;color:var(--mute)}
-.tile em{font-style:normal;font-size:12px;font-weight:700;color:var(--bg);background:var(--accent);border-radius:4px;padding:1px 6px;margin-left:6px;vertical-align:2px}
+.tile em{font-style:normal;font-size:12px;font-weight:700;color:#3b2400;background:#FFCA88;border-radius:4px;padding:1px 6px;margin-left:6px;vertical-align:2px}
 .tile[aria-current=true]{outline:2.5px solid var(--c);outline-offset:1px}
 .tile.dim{opacity:.28}
 .arrow{display:none}
@@ -73,7 +73,7 @@ details code{font:500 13px ui-monospace,monospace;color:var(--c);display:block}
 .info h3{font-size:18px;margin-bottom:8px}
 .info p,.info li{font-size:15px;color:var(--mute);margin:0}
 .info ul{padding-left:18px;margin:0}
-.big{font:700 34px/1 "IBM Plex Sans KR",sans-serif;color:var(--band);display:block;margin-bottom:6px}
+.big{font:700 34px/1 "IBM Plex Sans KR",sans-serif;color:var(--int);display:block;margin-bottom:6px}
 :root[data-theme=dark] .big{color:#c9b8ff}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .big{color:#c9b8ff}}
 footer{background:var(--soft);font-size:14px;color:var(--mute)}

@@ -5,8 +5,7 @@ raw = sys.argv[1]; tpl = sys.argv[2]; out = sys.argv[3]
 EVAL = {"공통":"성취도(A~E) + 5등급 상대평가 병기","일반 선택":"성취도(A~E) + 5등급 상대평가 병기",
         "진로 선택":"성취도(A~E) + 5등급 상대평가 병기","융합 선택":"성취도(A~E)만 산출 (석차 등급 없음)"}
 # 융합 선택 과목이 섞는 영역 (성취기준 내용을 보고 정함)
-BLEND = {"travel":["지리","역사"],"modernworld":["역사","일반사회"],"socialissues":["일반사회","윤리"],
-         "finance":["일반사회","윤리"],"climate":["지리","일반사회","윤리"],"ethicsissues":["윤리","일반사회"]}
+BLEND = {"climate":["지리","일반사회","윤리"]}
 subjects = []
 for sid, name, typ, area, credits, f, summary in META:
     d = json.load(open(os.path.join(raw, f + ".json"), encoding="utf-8"))
