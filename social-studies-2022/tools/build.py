@@ -1,11 +1,15 @@
 import json, sys, os, re
 sys.path.insert(0, os.path.dirname(__file__))
 from meta import META
+from guide import GUIDE, MAJORS
+from collections import Counter
 raw = sys.argv[1]; tpl = sys.argv[2]; out = sys.argv[3]
 EVAL = {"공통":"성취도(A~E) + 5등급 상대평가 병기","일반 선택":"성취도(A~E) + 5등급 상대평가 병기",
         "진로 선택":"성취도(A~E) + 5등급 상대평가 병기","융합 선택":"성취도(A~E)만 산출 (석차 등급 없음)"}
 # 융합 선택 과목이 섞는 영역 (성취기준 내용을 보고 정함)
 BLEND = {"climate":["지리","일반사회","윤리"]}
+CSAT = {"integrated1":"수능 사회탐구 출제 범위 (2028학년도~)","integrated2":"수능 사회탐구 출제 범위 (2028학년도~)",
+        "korhist1":"수능 한국사(필수) 출제 범위","korhist2":"수능 한국사(필수) 출제 범위"}
 subjects = []
 for sid, name, typ, area, credits, f, summary in META:
     d = json.load(open(os.path.join(raw, f + ".json"), encoding="utf-8"))
@@ -21,7 +25,21 @@ for sid, name, typ, area, credits, f, summary in META:
         units.append({"title": title, "standards": stds})
     assert sum(len(u["standards"]) for u in units) == len(d["std"]), name
     subjects.append(dict(id=sid, name=name, type=typ, area=area, credits=credits,
-                         evaluation=EVAL[typ], summary=summary, units=units, blend=BLEND.get(sid,[area])))
+                         evaluation=EVAL[typ], summary=summary, units=units, blend=BLEND.get(sid,[area]),
+                         csat=CSAT.get(sid,"수능 출제 과목 아님 (내신 반영)")))
+    g = GUIDE[sid]
+    assert len(g["units"]) == len(units), name
+    for u, (q, c, a) in zip(units, g["units"]):
+        u["q"], u["concepts"], u["acts"] = q, c, a
+    s = subjects[-1]
+    for k in ("line","kw","deep","rec","page"):
+        s[k] = g.get(k)
+# 안내서 '계열별 학과 안내'에서 이 과목을 관련 과목으로 든 학과
+NAME2ID = {s["name"]: s["id"] for s in subjects}
+for s in subjects:
+    s["majors"] = [[dept, f] for dept, (f, subs) in MAJORS.items() if s["name"] in subs]
+    co = Counter(o for dept, (f, subs) in MAJORS.items() if s["name"] in subs for o in subs if o != s["name"])
+    s["related"] = [[NAME2ID[o], n] for o, n in co.most_common(4)]
 html = open(tpl, encoding="utf-8").read().replace("/*__DATA__*/[]", json.dumps(subjects, ensure_ascii=False))
 open(out, "w", encoding="utf-8").write(html)
 print(len(subjects), "subjects,", sum(len(u["standards"]) for s in subjects for u in s["units"]), "standards")
