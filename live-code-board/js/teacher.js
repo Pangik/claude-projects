@@ -1,0 +1,385 @@
+import {
+  setup, $, h, toast, newRoomCode, KIND_LABEL, previewFrame, tabIndent, copyText, ago, notConfigured,
+  onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signInWithCredential, signOut,
+  ref, get, set, update, remove, push, onValue, serverTimestamp,
+} from './common.js';
+
+const root = $('#app');
+const fb = setup();
+const EMU = new URLSearchParams(location.search).has('emu');
+let unsubs = [];
+const clearSubs = () => { unsubs.forEach((u) => u()); unsubs = []; };
+
+if (!fb) notConfigured(root);
+else onAuthStateChanged(fb.auth, (u) => {
+  clearSubs();
+  if (u && !u.isAnonymous) {
+    const code = new URLSearchParams(location.search).get('room');
+    code ? roomView(u, code) : roomList(u);
+  } else loginView();
+});
+
+function nav(code) {
+  const p = new URLSearchParams(location.search);
+  code ? p.set('room', code) : p.delete('room');
+  history.pushState(null, '', '?' + p.toString());
+  clearSubs();
+  const u = fb.auth.currentUser;
+  code ? roomView(u, code) : roomList(u);
+}
+window.addEventListener('popstate', () => {
+  const u = fb.auth.currentUser;
+  if (!u || u.isAnonymous) return;
+  clearSubs();
+  const code = new URLSearchParams(location.search).get('room');
+  code ? roomView(u, code) : roomList(u);
+});
+
+function studentUrl(code) {
+  const u = new URL('student.html', location.href);
+  u.search = `?room=${code}${EMU ? '&emu=1' : ''}`;
+  return u.toString();
+}
+
+/* ---------- 로그인 ---------- */
+function loginView() {
+  const err = h('p', { class: 'notice warn hidden', role: 'alert' });
+  const btn = h('button', { class: 'btn primary', type: 'button', text: 'Google 계정으로 로그인' });
+  btn.addEventListener('click', async () => {
+    err.classList.add('hidden');
+    try {
+      if (EMU) await signInWithCredential(fb.auth, GoogleAuthProvider.credential('{"sub":"teacher1","email":"teacher@example.com","email_verified":true}'));
+      else await signInWithPopup(fb.auth, new GoogleAuthProvider());
+    } catch (e) {
+      console.error(e);
+      err.textContent = e.code === 'auth/unauthorized-domain'
+        ? '이 주소가 Firebase에 등록되지 않았어요. Authentication > 설정 > 승인된 도메인에 이 사이트 주소를 추가해 주세요.'
+        : '로그인하지 못했어요. 잠시 후 다시 시도해 주세요.';
+      err.classList.remove('hidden');
+    }
+  });
+  root.replaceChildren(h('div', { class: 'center' }, h('div', { class: 'panel' },
+    h('h2', { text: '교사 대시보드' }),
+    h('p', { class: 'muted', text: '방을 만들고 학생들이 쓰는 프롬프트와 코드를 실시간으로 볼 수 있어요. 학생은 로그인 없이 방 코드로 들어와요.' }),
+    err, btn)));
+}
+
+/* ---------- 방 목록 ---------- */
+function roomList(user) {
+  const titleIn = h('input', { type: 'text', maxlength: 40, placeholder: '예: 2학년 3반 정보 · 웹앱 만들기', style: 'flex:1 1 260px' });
+  const make = h('button', { class: 'btn primary', type: 'submit', text: '새 방 만들기' });
+  const list = h('div', { class: 'rooms' }, h('p', { class: 'muted', text: '불러오는 중…' }));
+  root.replaceChildren(
+    h('header', { class: 'top' }, h('h1', { text: '실시간 코드 보드 · 교사' }), h('span', { class: 'sp' }),
+      h('span', { class: 'muted', style: 'font-size:14px', text: user.email || '' }),
+      h('button', { class: 'btn small', type: 'button', text: '로그아웃', onclick: () => signOut(fb.auth) })),
+    h('main', { class: 'wrap' },
+      h('form', { class: 'row', onsubmit: create }, titleIn, make),
+      list));
+
+  async function create(e) {
+    e.preventDefault();
+    make.disabled = true;
+    try {
+      let code;
+      for (let i = 0; i < 6; i++) {
+        code = newRoomCode();
+        if (!(await get(ref(fb.db, `rooms/${code}/meta`))).exists()) break;
+      }
+      const title = titleIn.value.trim() || '수업 ' + new Date().toLocaleDateString('ko-KR');
+      await set(ref(fb.db, `rooms/${code}/meta`), { owner: user.uid, title, open: true, createdAt: serverTimestamp() });
+      await set(ref(fb.db, `teachers/${user.uid}/rooms/${code}`), { title, createdAt: serverTimestamp() });
+      nav(code);
+    } catch (ex) { console.error(ex); toast('방을 만들지 못했어요'); make.disabled = false; }
+  }
+
+  unsubs.push(onValue(ref(fb.db, `teachers/${user.uid}/rooms`), (s) => {
+    const rooms = Object.entries(s.val() || {}).sort((a, b) => (b[1].createdAt || 0) - (a[1].createdAt || 0));
+    if (!rooms.length) return list.replaceChildren(h('p', { class: 'muted', text: '아직 만든 방이 없어요. 위에서 수업 이름을 적고 방을 만들어 보세요.' }));
+    list.replaceChildren(...rooms.map(([code, r]) => h('div', { class: 'roomrow' },
+      h('b', { text: code }), h('span', { style: 'flex:1', text: r.title }),
+      h('span', { class: 'muted', style: 'font-size:13px', text: r.createdAt ? new Date(r.createdAt).toLocaleString('ko-KR') : '' }),
+      h('button', { class: 'btn small primary', type: 'button', text: '열기', onclick: () => nav(code) }),
+      h('button', { class: 'btn small danger', type: 'button', text: '삭제', onclick: async () => {
+        if (!confirm(`"${r.title}" 방과 학생들이 쓴 내용을 모두 지울까요? 되돌릴 수 없어요.`)) return;
+        try {
+          await remove(ref(fb.db, `rooms/${code}`));
+          await remove(ref(fb.db, `teachers/${user.uid}/rooms/${code}`));
+          toast('삭제했어요');
+        } catch (ex) { console.error(ex); toast('삭제하지 못했어요'); }
+      } }))));
+  }));
+}
+
+/* ---------- 방 화면 ---------- */
+function roomView(user, code) {
+  const base = `rooms/${code}`;
+  let data = null, selected = null, onlyHands = false, sound = false;
+  const cards = new Map();
+  const prevHands = new Set();
+
+  const titleEl = h('h1', { text: '…' });
+  const counts = h('span', { class: 'counts' });
+  const openBtn = h('button', { class: 'btn small', type: 'button' });
+  const handFilter = h('button', { class: 'btn small', type: 'button', 'aria-pressed': 'false', text: '질문한 학생만' });
+  const soundBtn = h('button', { class: 'btn small', type: 'button', 'aria-pressed': 'false', text: '🔕 알림음 꺼짐' });
+  const bcClear = h('button', { class: 'btn small hidden', type: 'button', text: '공유 내리기' });
+  const grid = h('div', { id: 'grid' });
+  const detail = h('aside', { id: 'detail', class: 'hidden' });
+  const split = h('div', { class: 'split' }, grid, detail);
+  const empty = h('div', { class: 'panel', style: 'margin:30px auto;text-align:center' },
+    h('p', { class: 'muted', style: 'margin:0', text: '학생 주소로 들어오면 여기에 학생들이 나타나요.' }),
+    h('div', { class: 'big', text: code }),
+    h('p', { style: 'word-break:break-all;margin:0', text: studentUrl(code) }));
+
+  root.replaceChildren(
+    h('header', { class: 'top' },
+      h('button', { class: 'btn small', type: 'button', text: '← 방 목록', onclick: () => nav(null) }),
+      titleEl,
+      h('span', { class: 'pill' }, '방 코드 ', h('b', { text: code })),
+      counts, h('span', { class: 'sp' }),
+      h('button', { class: 'btn small', type: 'button', text: '코드 크게 보기', onclick: showBig }),
+      h('button', { class: 'btn small', type: 'button', text: '학생 주소 복사', onclick: () => copyText(studentUrl(code)) }),
+      h('button', { class: 'btn small primary', type: 'button', text: '📢 전체에 공유', onclick: () => broadcastDialog() }),
+      bcClear, handFilter, soundBtn, openBtn),
+    h('main', { class: 'wrap' }, empty, split));
+
+  openBtn.addEventListener('click', () => update(ref(fb.db, `${base}/meta`), { open: !data?.meta?.open }).catch(fail));
+  handFilter.addEventListener('click', () => {
+    onlyHands = !onlyHands; handFilter.setAttribute('aria-pressed', String(onlyHands)); render();
+  });
+  soundBtn.addEventListener('click', () => {
+    sound = !sound; soundBtn.setAttribute('aria-pressed', String(sound));
+    soundBtn.textContent = sound ? '🔔 알림음 켜짐' : '🔕 알림음 꺼짐';
+    if (sound) beep();
+  });
+  bcClear.addEventListener('click', () => set(ref(fb.db, `${base}/meta/broadcast`), null).then(() => toast('공유를 내렸어요')).catch(fail));
+
+  unsubs.push(onValue(ref(fb.db, base), (s) => {
+    data = s.val();
+    if (!data?.meta) { root.replaceChildren(h('div', { class: 'center' }, h('div', { class: 'panel' }, h('h2', { text: '방을 찾을 수 없어요' }), h('button', { class: 'btn', type: 'button', text: '방 목록으로', onclick: () => nav(null) })))); return; }
+    const hands = new Set(Object.entries(data.students || {}).filter(([, v]) => v.hand).map(([k]) => k));
+    if (sound && [...hands].some((k) => !prevHands.has(k))) beep();
+    prevHands.clear(); hands.forEach((k) => prevHands.add(k));
+    render();
+  }, (e) => { console.error(e); toast('이 방을 볼 권한이 없어요'); }));
+  const tick = setInterval(render, 5000);
+  unsubs.push(() => clearInterval(tick));
+
+  function sortedStudents() {
+    return Object.entries(data?.students || {}).map(([uid, v]) => ({ uid, ...v })).sort((a, b) => {
+      if (!!a.hand !== !!b.hand) return a.hand ? -1 : 1;
+      if (a.hand) return (a.handAt || 0) - (b.handAt || 0);
+      return (a.name || '').localeCompare(b.name || '', 'ko', { numeric: true });
+    });
+  }
+
+  function render() {
+    if (!data?.meta) return;
+    const m = data.meta;
+    titleEl.textContent = m.title;
+    document.title = `${m.title} · 실시간 코드 보드`;
+    openBtn.textContent = m.open ? '방 닫기' : '방 다시 열기';
+    bcClear.classList.toggle('hidden', !m.broadcast);
+    const list = sortedStudents();
+    const nHand = list.filter((s) => s.hand).length;
+    counts.textContent = `학생 ${list.length}명 · 질문 ${nHand}명${m.open ? '' : ' · 닫힘'}`;
+    empty.classList.toggle('hidden', list.length > 0);
+    split.classList.toggle('hidden', list.length === 0);
+
+    const seen = new Set();
+    for (const s of list) {
+      seen.add(s.uid);
+      let c = cards.get(s.uid);
+      if (!c) {
+        c = {
+          el: h('button', { class: 'scard', type: 'button', onclick: () => select(s.uid) }),
+          name: h('b'), kind: h('span', { class: 'tag' }), time: h('span', { class: 'muted', style: 'font-size:12px' }),
+          q: h('div', { class: 'q' }), pre: h('pre'),
+        };
+        c.el.append(h('div', { class: 'hd' }, c.name, c.kind, h('span', { class: 'sp' }), c.time), c.q, c.pre);
+        cards.set(s.uid, c);
+      }
+      c.name.textContent = (s.hand ? '✋ ' : '') + (s.name || '이름 없음');
+      c.kind.textContent = KIND_LABEL[s.kind] || '';
+      const typing = s.updatedAt && Date.now() - s.updatedAt < 6000;
+      c.time.textContent = typing ? '입력 중…' : ago(s.updatedAt);
+      c.time.classList.toggle('typing', !!typing);
+      c.q.textContent = s.hand ? (s.question || '질문이 있어요') : '';
+      c.q.classList.toggle('hidden', !s.hand);
+      const content = s.content || '';
+      if (c.pre.textContent !== content) {
+        c.pre.textContent = content || '(아직 비어 있어요)';
+        // 마지막으로 쓴 부분이 보이도록 아래쪽을 보여 줌
+        requestAnimationFrame(() => { c.pre.scrollTop = c.pre.scrollHeight; });
+      }
+      c.el.classList.toggle('hand', !!s.hand);
+      c.el.classList.toggle('sel', selected === s.uid);
+      c.el.classList.toggle('hidden', onlyHands && !s.hand);
+    }
+    const want = list.map((s) => cards.get(s.uid).el);
+    if (want.some((el, i) => grid.children[i] !== el)) grid.append(...want); // 순서가 바뀔 때만 다시 배치
+    for (const [uid, c] of cards) if (!seen.has(uid)) { c.el.remove(); cards.delete(uid); }
+    if (selected && !seen.has(selected)) closeDetail();
+    if (selected) updateDetail();
+  }
+
+  /* ---- 학생 상세 ---- */
+  let D = null;
+  function select(uid) {
+    selected = uid;
+    const replyText = h('textarea', { rows: 3, maxlength: 2000, placeholder: '학생에게 보낼 말 (예: 12번째 줄 괄호를 닫아 보세요)' });
+    const replyCode = h('textarea', { class: 'code', rows: 8, maxlength: 20000, spellcheck: 'false', placeholder: '고친 코드나 예시 (선택)' });
+    tabIndent(replyCode);
+    const lower = h('input', { type: 'checkbox', checked: true });
+    const pvBox = h('div', {});
+    D = {
+      uid,
+      name: h('h2'), meta: h('div', { class: 'muted', style: 'font-size:14px' }),
+      q: h('p', { class: 'notice warn hidden', style: 'white-space:pre-wrap;margin:0' }),
+      live: h('pre', { class: 'code live' }),
+      hist: h('div', { class: 'hist' }),
+      handBtn: h('button', { class: 'btn small hand', type: 'button', text: '손 내리기' }),
+      pvBtn: h('button', { class: 'btn small', type: 'button', text: '미리보기' }),
+      pvBox, pvOn: false,
+    };
+    D.handBtn.onclick = () => update(ref(fb.db, `${base}/students/${uid}`), { hand: false, handAt: null }).catch(fail);
+    D.pvBtn.onclick = () => { D.pvOn = !D.pvOn; refreshPv(); };
+    const sendBtn = h('button', { class: 'btn primary', type: 'submit', text: '학생에게 보내기' });
+    const form = h('form', { style: 'display:flex;flex-direction:column;gap:8px' },
+      h('h3', { style: 'font-size:16px', text: '답변 보내기' }),
+      replyText,
+      h('div', { class: 'row' },
+        h('button', { class: 'btn small', type: 'button', text: '학생 내용 가져와서 고치기', onclick: () => { replyCode.value = data.students[uid]?.content || ''; replyCode.focus(); } })),
+      replyCode,
+      h('label', { class: 'row', style: 'font-size:14px' }, lower, '보내면서 손 내리기'),
+      h('div', { class: 'row' }, sendBtn));
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const text = replyText.value.trim(), codeV = replyCode.value;
+      if (!text && !codeV.trim()) return toast('보낼 내용을 적어 주세요');
+      sendBtn.disabled = true;
+      try {
+        await set(push(ref(fb.db, `${base}/replies/${uid}`)), { text, code: codeV.trim() ? codeV : '', at: serverTimestamp() });
+        if (lower.checked) await update(ref(fb.db, `${base}/students/${uid}`), { hand: false, handAt: null });
+        replyText.value = ''; replyCode.value = '';
+        toast('보냈어요');
+      } catch (ex) { fail(ex); }
+      sendBtn.disabled = false;
+    });
+
+    detail.replaceChildren(
+      h('div', { class: 'row' }, D.name, h('span', { class: 'sp', style: 'flex:1' }),
+        h('button', { class: 'btn small', type: 'button', text: '닫기', onclick: closeDetail })),
+      D.meta, D.q,
+      h('div', { class: 'row' }, D.handBtn, D.pvBtn,
+        h('button', { class: 'btn small', type: 'button', text: '복사', onclick: () => copyText(data.students[uid]?.content || '') }),
+        h('button', { class: 'btn small', type: 'button', text: '📢 이 작업을 전체에 공유', onclick: () => {
+          const s = data.students[uid];
+          broadcastDialog({ title: '친구의 작업을 함께 봐요', code: s?.content || '', kind: s?.kind, from: s?.name });
+        } })),
+      D.live, pvBox, form,
+      h('h3', { style: 'font-size:16px', text: '보낸 답변' }), D.hist,
+      h('div', { class: 'row', style: 'margin-top:8px' },
+        h('button', { class: 'btn small danger', type: 'button', text: '이 학생 내보내기', onclick: async () => {
+          if (!confirm('이 학생의 작성 내용과 받은 답변을 지울까요?')) return;
+          try { await update(ref(fb.db, base), { [`students/${uid}`]: null, [`replies/${uid}`]: null }); } catch (ex) { fail(ex); }
+        } })));
+    detail.classList.remove('hidden');
+    split.classList.add('detail-on');
+    render();
+    replyText.focus({ preventScroll: true });
+  }
+
+  let lastPv = null;
+  function refreshPv() {
+    const s = data.students[D.uid] || {};
+    D.pvBtn.textContent = D.pvOn ? '미리보기 닫기' : '미리보기';
+    if (!D.pvOn) { lastPv = null; return D.pvBox.replaceChildren(); }
+    if (s.kind !== 'html') { lastPv = null; return D.pvBox.replaceChildren(h('p', { class: 'muted', text: '미리보기는 학생이 종류를 "HTML/웹"으로 골랐을 때 쓸 수 있어요.' })); }
+    if (lastPv === s.content) return;
+    lastPv = s.content;
+    D.pvBox.replaceChildren(previewFrame(s.content || ''));
+  }
+
+  function updateDetail() {
+    const s = data.students[D.uid];
+    if (!s) return;
+    D.name.textContent = (s.hand ? '✋ ' : '') + (s.name || '이름 없음');
+    D.meta.textContent = `${KIND_LABEL[s.kind] || ''} · 마지막 입력 ${ago(s.updatedAt) || '-'}`;
+    D.q.textContent = s.hand ? '질문: ' + (s.question || '(내용 없이 손을 들었어요)') : '';
+    D.q.classList.toggle('hidden', !s.hand);
+    D.handBtn.classList.toggle('hidden', !s.hand);
+    if (D.live.textContent !== (s.content || '')) D.live.textContent = s.content || '';
+    if (!s.content) D.live.textContent = '';
+    if (D.pvOn) { clearTimeout(D.pvT); D.pvT = setTimeout(refreshPv, 600); }
+    const reps = Object.values(data.replies?.[D.uid] || {}).sort((a, b) => (b.at || 0) - (a.at || 0));
+    D.hist.replaceChildren(...(reps.length ? reps.map((r) => h('div', { class: 'reply' },
+      h('div', { class: 'muted', style: 'font-size:12px', text: ago(r.at) }),
+      r.text ? h('p', { text: r.text }) : null,
+      r.code ? h('pre', { class: 'code', style: 'max-height:160px', text: r.code }) : null))
+      : [h('p', { class: 'muted', style: 'font-size:14px;margin:0', text: '아직 보낸 답변이 없어요.' })]));
+  }
+
+  function closeDetail() {
+    selected = null; D = null;
+    detail.classList.add('hidden'); detail.replaceChildren();
+    split.classList.remove('detail-on');
+    for (const c of cards.values()) c.el.classList.remove('sel');
+  }
+
+  /* ---- 전체 공유 ---- */
+  function broadcastDialog(pre = {}) {
+    const titleIn = h('input', { type: 'text', maxlength: 60, value: pre.title || '', placeholder: '제목 (예: 오늘의 예시 프롬프트)' });
+    const textIn = h('textarea', { rows: 3, maxlength: 2000, placeholder: '설명 (선택)' });
+    const codeIn = h('textarea', { class: 'code', rows: 10, maxlength: 20000, spellcheck: 'false', placeholder: '공유할 코드나 프롬프트' });
+    codeIn.value = pre.code || '';
+    tabIndent(codeIn);
+    const kindSel = h('select', {}, Object.entries(KIND_LABEL).map(([v, t]) => h('option', { value: v, text: t })));
+    kindSel.value = pre.kind || 'prompt';
+    const showName = h('input', { type: 'checkbox' });
+    const dlg = h('dialog', {},
+      h('form', { method: 'dialog', style: 'display:flex;flex-direction:column;gap:10px' },
+        h('h2', { style: 'font-size:20px', text: '📢 전체 학생에게 공유' }),
+        h('p', { class: 'muted', style: 'margin:0;font-size:14px', text: '학생 화면 위쪽에 바로 나타나요. 새로 공유하면 이전 공유를 대신해요.' }),
+        titleIn, textIn, h('div', { class: 'row' }, h('span', { class: 'muted', text: '종류' }), kindSel), codeIn,
+        pre.from ? h('label', { class: 'row', style: 'font-size:14px' }, showName, `학생 이름(${pre.from}) 함께 보여 주기 (기본: 이름 숨김)`) : null,
+        h('div', { class: 'row', style: 'justify-content:flex-end' },
+          h('button', { class: 'btn', value: 'cancel', text: '취소' }),
+          h('button', { class: 'btn primary', value: 'ok', text: '공유하기' }))));
+    document.body.append(dlg);
+    dlg.addEventListener('close', async () => {
+      if (dlg.returnValue === 'ok') {
+        const bc = { title: titleIn.value.trim(), text: textIn.value.trim(), code: codeIn.value, kind: kindSel.value, at: serverTimestamp(), from: pre.from && showName.checked ? `${pre.from} 학생의 작업` : '' };
+        if (!bc.text && !bc.code.trim()) toast('공유할 내용이 비어 있어요');
+        else await set(ref(fb.db, `${base}/meta/broadcast`), bc).then(() => toast('전체에 공유했어요')).catch(fail);
+      }
+      dlg.remove();
+    });
+    dlg.showModal();
+  }
+
+  function showBig() {
+    const dlg = h('dialog', { style: 'width:min(900px,96vw);text-align:center' },
+      h('p', { class: 'muted', style: 'margin:0', text: '학생 주소' }),
+      h('p', { style: 'font-size:clamp(16px,2.4vw,26px);word-break:break-all;margin:4px 0 0', text: studentUrl(code).replace(/^https?:\/\//, '') }),
+      h('p', { class: 'muted', style: 'margin:18px 0 0', text: '방 코드' }),
+      h('div', { class: 'big', text: code }),
+      h('form', { method: 'dialog' }, h('button', { class: 'btn', text: '닫기' })));
+    document.body.append(dlg);
+    dlg.addEventListener('close', () => dlg.remove());
+    dlg.showModal();
+  }
+
+  let ac;
+  function beep() {
+    try {
+      ac ||= new AudioContext();
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.frequency.value = 880; g.gain.value = 0.08;
+      o.connect(g).connect(ac.destination); o.start(); o.stop(ac.currentTime + 0.18);
+    } catch { /* 소리 없이 진행 */ }
+  }
+}
+
+function fail(e) { console.error(e); toast('저장하지 못했어요. 권한이나 연결을 확인해 주세요.'); }

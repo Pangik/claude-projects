@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>실시간 코드 보드 · 학생</title>
+<link rel="stylesheet" href="css/style.css">
+<style>
+.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,380px);gap:16px;padding:16px max(3vw,14px);max-width:1400px;margin:0 auto}
+@media (max-width:860px){.layout{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.card h2{font-size:17px;margin-bottom:10px}
+#editor{min-height:52vh}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+.reply{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}
+.reply:first-child{border-top:0;margin-top:0;padding-top:0}
+.reply .meta{font-size:13px;color:var(--mute);margin-bottom:6px}
+.reply p{margin:0 0 8px;white-space:pre-wrap}
+.new{animation:flash 1.6s ease-out}
+@keyframes flash{from{box-shadow:0 0 0 4px var(--accent)}to{box-shadow:0 0 0 0 transparent}}
+#broadcast{border-color:var(--accent);background:var(--accentF)}
+#qbox{margin-top:10px}
+.side{display:flex;flex-direction:column;gap:16px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script type="module" src="js/student.js"></script>
+</body>
+</html>

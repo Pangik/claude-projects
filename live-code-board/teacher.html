@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>실시간 코드 보드 · 교사</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="css/style.css">
+<style>
+.wrap{max-width:1500px;margin:0 auto;padding:16px max(3vw,14px)}
+.rooms{display:grid;gap:10px;margin-top:14px}
+.roomrow{display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.roomrow b{font-family:var(--code);letter-spacing:.1em}
+.split{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+.split.detail-on{grid-template-columns:minmax(0,1fr) minmax(360px,44%)}
+@media (max-width:980px){.split.detail-on{grid-template-columns:1fr}.split.detail-on #grid{display:none}}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;align-content:start}
+.scard{background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;cursor:pointer;text-align:left;display:flex;flex-direction:column;gap:6px;min-height:170px}
+.scard:hover{border-color:var(--mute)}
+.scard.hand{border-color:var(--hand);background:var(--handF)}
+.scard.sel{outline:3px solid var(--accent)}
+.scard .hd{display:flex;gap:6px;align-items:center;font-size:14px}
+.scard .hd b{font-size:15px}
+.scard .hd .sp{flex:1}
+.scard pre{margin:0;font-family:var(--code);font-size:12px;line-height:1.4;white-space:pre-wrap;word-break:break-word;max-height:150px;overflow:hidden;color:var(--ink);opacity:.9;mask-image:linear-gradient(#000 75%,transparent)}
+.scard .q{font-size:13px;color:var(--hand);white-space:pre-wrap;max-height:3.9em;overflow:hidden}
+.tag{font-size:12px;padding:1px 8px;border-radius:999px;background:var(--soft);border:1px solid var(--line);color:var(--mute)}
+.typing{color:var(--ok)}
+#detail{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;position:sticky;top:76px;max-height:calc(100dvh - 92px);overflow:auto;display:flex;flex-direction:column;gap:12px}
+#detail>*{flex-shrink:0}
+#detail h2{font-size:20px}
+#detail .live{max-height:46vh;min-height:80px;overflow:auto}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
+.big{font:700 clamp(48px,10vw,120px)/1 var(--code);letter-spacing:.12em;text-align:center;margin:10px 0}
+.counts{font-size:14px;color:var(--mute)}
+.hist .reply{border-top:1px solid var(--line);padding-top:8px;margin-top:8px;font-size:14px}
+.hist .reply p{margin:0 0 6px;white-space:pre-wrap}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script type="module" src="js/teacher.js"></script>
+</body>
+</html>
