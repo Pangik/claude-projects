@@ -38,16 +38,19 @@ header p{margin:12px 0 0;max-width:62ch;color:var(--mute)}
 .chip[aria-pressed=true]{border-color:var(--ink);background:var(--ink);color:var(--bg)}
 #q{font:16px "Noto Sans KR",sans-serif;min-height:44px;padding:0 14px;border-radius:22px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);flex:1 1 220px;max-width:340px;margin-left:auto}
 :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-.map{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
-.col{background:var(--soft);border-radius:14px;padding:14px}
-.col h2{font-size:18px;display:flex;justify-content:space-between;align-items:baseline}
-.col h2 small{font:400 13px "Noto Sans KR",sans-serif;color:var(--mute)}
-.col p{font-size:13px;color:var(--mute);margin:4px 0 12px}
-.tile{display:block;width:100%;text-align:left;border:0;position:relative;padding-left:19px!important;background:var(--card);color:var(--ink);border-radius:8px;padding:10px 12px;margin-bottom:8px;cursor:pointer;font:inherit;box-shadow:0 1px 2px #0000001a}
+.map{display:grid;grid-template-columns:104px repeat(4,minmax(0,1fr));gap:8px}
+.th{padding:6px 4px 2px}.th b{display:block;font:700 17px "IBM Plex Sans KR","Noto Sans KR",sans-serif}.th span{font-size:13px;color:var(--mute)}
+.row{display:contents}.row.hide{display:none}
+.rl{background:var(--f);color:#1d1f2b;border-radius:12px;padding:12px;display:flex;flex-direction:column;justify-content:center}
+.rl b{font:700 17px/1.2 "IBM Plex Sans KR","Noto Sans KR",sans-serif}.rl span{font-size:13px;opacity:.75}
+.cell{background:color-mix(in srgb,var(--f) 22%,var(--bg));border-radius:12px;padding:8px;min-height:64px}
+.cell.empty{background:color-mix(in srgb,var(--f) 7%,var(--bg))}
+.ct{display:none}
+.tile{display:block;width:100%;min-height:56px;text-align:left;border:0;position:relative;padding-left:19px!important;background:var(--card);color:var(--ink);border-radius:8px;padding:10px 12px;margin-bottom:8px;cursor:pointer;font:inherit;box-shadow:0 1px 2px #0000001a}
 .tile::before{content:"";position:absolute;left:0;top:0;bottom:0;width:7px;border-radius:8px 0 0 8px;background:var(--g)}
 .tile b{display:block;font:700 16px/1.3 "IBM Plex Sans KR","Noto Sans KR",sans-serif}
 .tile span{font-size:13px;color:var(--mute)}
-.tile em{font-style:normal;font-size:12px;font-weight:700;color:#3b2400;background:#FFCA88;border-radius:4px;padding:1px 6px;margin-left:6px;vertical-align:2px}
+.tile em{white-space:nowrap;display:inline-block;font-style:normal;font-size:12px;font-weight:700;color:#3b2400;background:#FFCA88;border-radius:4px;padding:1px 6px;margin-left:6px;vertical-align:2px}
 .tile[aria-current=true]{outline:2.5px solid var(--c);outline-offset:1px}
 .tile.dim{opacity:.28}
 .arrow{display:none}
@@ -79,10 +82,10 @@ details code{font:500 13px ui-monospace,monospace;color:var(--c);display:block}
 footer{background:var(--soft);font-size:14px;color:var(--mute)}
 footer a{color:inherit}
 footer ul{padding-left:18px;margin:8px 0 0}
-@media(max-width:900px){.map{grid-template-columns:repeat(2,minmax(0,1fr))}.info{grid-template-columns:minmax(0,1fr)}.dhead{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:520px){.map{grid-template-columns:minmax(0,1fr)}#q{max-width:none;margin-left:0}}
+@media(max-width:900px){.map{grid-template-columns:84px repeat(4,minmax(0,1fr))}.tile b{font-size:15px}.info{grid-template-columns:minmax(0,1fr)}.dhead{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:520px){#q{max-width:none;margin-left:0}}
 #close{display:none}
-@media(max-width:720px){
+@media(max-width:820px){
  header h1{font-size:28px}
  header p{font-size:15px;margin-top:8px}
  .facts{gap:6px 22px;margin-top:14px}.facts b{font-size:22px}.facts span{font-size:13px}
@@ -90,13 +93,17 @@ footer ul{padding-left:18px;margin:8px 0 0}
  .tools::-webkit-scrollbar{display:none}
  .chip{flex:none}
  #q{flex:none;width:230px;margin-left:0;order:-1}
- .col{padding:12px}
+ .map{display:block}.th{display:none}
+ .row{display:block;margin-bottom:14px;background:color-mix(in srgb,var(--f) 16%,var(--bg));border-radius:14px;padding:10px}
+ .rl{flex-direction:row;align-items:baseline;justify-content:space-between;margin-bottom:6px}
+ .cell{background:none;padding:2px 0;min-height:0}.cell.empty{display:none}
+ .ct{display:block;font-size:13px;font-weight:700;color:var(--mute);margin:6px 2px 4px}
  #detail{display:none}
  #detail.open{display:block;position:fixed;inset:0;z-index:20;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-top:0;border-top:0}
  #close{display:flex;align-items:center;position:sticky;top:0;z-index:2;width:calc(100% + 2*max(5vw,16px));margin:0 calc(-1*max(5vw,16px)) 16px;min-height:52px;padding:max(8px,env(safe-area-inset-top,0px)) 16px 8px;border:0;border-bottom:5px solid;border-image:var(--gh) 1;background:var(--card);color:var(--ink);font:700 16px "Noto Sans KR",sans-serif;text-align:left;cursor:pointer}
  body.lock{overflow:hidden}
 }
-@media(max-width:520px){.col .tile{margin-bottom:6px;padding:9px 11px}}
+@media(max-width:520px){.cell .tile{margin-bottom:6px;padding:9px 11px}}
 @media(prefers-reduced-motion:no-preference){.tile{transition:opacity .2s}}
 </style>
 </head>
@@ -147,7 +154,7 @@ const color=a=>A(a)[2];
 const grad=(s,dir,k)=>s.blend.length<2?`linear-gradient(${A(s.blend[0])[k]},${A(s.blend[0])[k]})`:`linear-gradient(${dir},${s.blend.map(a=>A(a)[k]).join(",")})`;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
 const isNew=s=>s.summary.includes("신설");
-let area="all",cur=null;const mob=matchMedia("(max-width:720px)");
+let area="all",cur=null;const mob=matchMedia("(max-width:820px)");
 try{area=localStorage.getItem("ss22-area")||"all"}catch(e){}
 
 const nStd=S.reduce((a,s)=>a+s.units.reduce((b,u)=>b+u.standards.length,0),0);
@@ -160,10 +167,14 @@ chips.innerHTML=AREAS.map(([k,l,c])=>`<button class="chip" id="area-${k==="all"?
  `<input id="q" type="search" placeholder="과목·단원·성취기준 검색" aria-label="검색">`;
 
 const map=document.getElementById("map");
-map.innerHTML=COLS.map(([t,h,p])=>{
- const list=S.filter(s=>s.type===t);
- return `<div class="col"><h2>${h}<small>${list.length}과목</small></h2><p>${p}</p>${list.map(s=>
-  `<button class="tile" data-id="${s.id}" style="--c:${color(s.area)};--g:${grad(s,"180deg",3)}"><b>${esc(s.name)}${isNew(s)?"<em>신설</em>":""}</b><span>${esc(s.blend.length>1?s.blend.join("+"):s.area)} · ${esc(s.credits.split(" ")[0])}</span></button>`).join("")}</div>`}).join("");
+const ROWS=AREAS.slice(1);
+const tile=(s,here)=>`<button class="tile" data-id="${s.id}" style="--c:${color(s.area)};--g:${grad(s,"180deg",3)}"><b>${esc(s.name)}${isNew(s)?"<em>신설</em>":""}</b><span>${s.blend.length>1?esc(s.blend.join("+"))+" 융합 · ":""}${esc(s.credits.split(" ")[0])}</span></button>`;
+map.innerHTML=`<div class="th corner"></div>`+COLS.map(([t,h,p])=>`<div class="th"><b>${h}</b><span>${p}</span></div>`).join("")+
+ ROWS.map(([a,l,c,f])=>{
+  const n=S.filter(s=>s.blend.includes(a)).length;
+  return `<div class="row" data-a="${a}" style="--f:${f};--c:${c}"><div class="rl"><b>${l}</b><span>${n}과목</span></div>${COLS.map(([t,h])=>{
+   const list=S.filter(s=>s.type===t&&s.blend.includes(a));
+   return `<div class="cell${list.length?"":" empty"}"><div class="ct">${h}</div>${list.map(s=>tile(s)).join("")}</div>`}).join("")}</div>`}).join("");
 
 function filter(){
  const q=document.getElementById("q").value.trim();
@@ -174,6 +185,7 @@ function filter(){
   const okQ=!q||JSON.stringify(s).includes(q);
   t.classList.toggle("dim",!(okA&&okQ));
  }
+ for(const r of map.querySelectorAll(".row"))r.classList.toggle("hide",area!=="all"&&r.dataset.a!==area);
 }
 function close(){const d=document.getElementById("detail");d.classList.remove("open");document.body.classList.remove("lock");for(const t of map.querySelectorAll(".tile"))t.setAttribute("aria-current",false)}
 function show(id,scroll){
