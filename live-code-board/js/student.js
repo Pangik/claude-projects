@@ -69,6 +69,44 @@ function board(room, uid, meta0, cur, myName) {
   qIn.value = cur?.question || '';
   const qbox = h('div', { id: 'qbox', class: cur?.hand ? '' : 'hidden' }, qIn);
   const previewBtn = h('button', { class: 'btn', type: 'button', text: '미리보기' });
+  const clearBtn = h('button', { class: 'btn danger', type: 'button', text: '전체 지우기', 'aria-controls': 'editor' });
+  // Keep only the most recent clear in this editor until new text arrives.
+  let cleared = null;
+  function syncClearButton() {
+    if (editor.value) cleared = null;
+    clearBtn.disabled = !editor.value && !cleared;
+    const label = cleared ? '되돌리기' : '전체 지우기';
+    if (clearBtn.textContent !== label) clearBtn.textContent = label;
+    clearBtn.classList.toggle('danger', !cleared);
+  }
+  syncClearButton();
+  clearBtn.addEventListener('click', () => {
+    if (editor.value) {
+      cleared = { text: editor.value, start: editor.selectionStart, end: editor.selectionEnd,
+        direction: editor.selectionDirection, top: editor.scrollTop, left: editor.scrollLeft };
+      editor.value = '';
+      editor.focus();
+    } else if (cleared) {
+      editor.value = cleared.text;
+      editor.focus();
+      editor.setSelectionRange(cleared.start, cleared.end, cleared.direction);
+      editor.scrollTop = cleared.top;
+      editor.scrollLeft = cleared.left;
+      cleared = null;
+    } else return;
+    schedule();
+    clearTimeout(timer);
+    push();
+    clearTimeout(editor._pv);
+    if (showPreview) refreshPreview();
+  });
+  editor.addEventListener('keydown', e => {
+    if (cleared && !editor.value && !e.isComposing && !e.altKey && !e.shiftKey &&
+        (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+      e.preventDefault();
+      if (!e.repeat) clearBtn.click();
+    }
+  });
   const previewBox = h('div', { class: 'hidden', style: 'margin-top:10px' });
   const roomClosed = h('p', { class: 'notice warn hidden', role: 'alert', text: '선생님이 방을 닫았어요. 지금 쓰는 내용은 이 기기에만 저장돼요.' });
 
@@ -85,7 +123,7 @@ function board(room, uid, meta0, cur, myName) {
       h('span', { class: 'sp' }), status),
     h('main', { class: 'layout' },
       h('section', { class: 'card' },
-        h('div', { class: 'bar' }, kindSel, previewBtn, h('span', { class: 'sp', style: 'flex:1' }), handBtn),
+        h('div', { class: 'bar' }, kindSel, previewBtn, clearBtn, h('span', { class: 'sp', style: 'flex:1' }), handBtn),
         roomClosed, secretNote, editor, qbox, previewBox),
       h('div', { class: 'side' }, bcCard, repliesCard)));
 
@@ -99,7 +137,8 @@ function board(room, uid, meta0, cur, myName) {
     update(meRef, { content: m.text.slice(0, 20000), kind: kindSel.value, updatedAt: serverTimestamp() }).catch(fail);
   };
   const schedule = () => {
-    localStorage.setItem(draftKey, editor.value);
+    syncClearButton();
+    try { localStorage.setItem(draftKey, editor.value); } catch {}
     if (!timer) timer = setTimeout(push, 400);
   };
   editor.addEventListener('input', schedule);

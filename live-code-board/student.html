@@ -12,6 +12,13 @@
 .card h2{font-size:17px;margin-bottom:10px}
 #editor{min-height:52vh}
 .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+.bar [aria-controls="editor"]{min-width:7em}
+@media(max-width:560px){
+  .bar .btn{padding-inline:10px;font-size:.875rem}
+  .bar .sp{display:none}
+  .bar .hand{margin-left:auto}
+  .bar select{padding-inline:8px}
+}
 .reply{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}
 .reply:first-child{border-top:0;margin-top:0;padding-top:0}
 .reply .meta{font-size:13px;color:var(--mute);margin-bottom:6px}
@@ -25,6 +32,6 @@
 </head>
 <body>
 <div id="app"></div>
-<script type="module" src="js/student.js"></script>
+<script type="module" src="js/student.js?v=clear-5"></script>
 </body>
 </html>
