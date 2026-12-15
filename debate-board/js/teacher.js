@@ -1,5 +1,5 @@
 import {
-  setup, $, h, toast, newRoomCode, copyText, notConfigured, EMU,
+  setup, $, h, toast, newRoomCode, copyText, notConfigured, EMU, brand, GOOGLE_SVG, logo,
   TYPE_LABEL, PHASE_LABEL, phasesFor, optionsFor, optLabel, TAGS, nick, bars, changeBox,
   onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signInWithCredential, signOut,
   ref, get, set, update, remove, push, onValue, serverTimestamp,
@@ -45,8 +45,10 @@ function studentUrl(code) {
 
 /* ---------- 로그인 ---------- */
 function loginView() {
-  const err = h('p', { class: 'notice warn hidden', role: 'alert' });
-  const btn = h('button', { class: 'btn primary', type: 'button', text: 'Google 계정으로 로그인' });
+  const err = h('p', { class: 'notice warn hidden', role: 'alert', style: 'margin:14px 0 0' });
+  const btn = h('button', { class: 'gbtn', type: 'button' });
+  btn.innerHTML = GOOGLE_SVG; // 고정 SVG
+  btn.append(h('span', { text: 'Google 계정으로 시작하기' }));
   btn.addEventListener('click', async () => {
     err.classList.add('hidden');
     try {
@@ -60,24 +62,44 @@ function loginView() {
       err.classList.remove('hidden');
     }
   });
-  root.replaceChildren(h('div', { class: 'center' }, h('div', { class: 'panel' },
-    h('h2', { text: '토론 보드 · 교사' }),
-    h('p', { class: 'muted', text: '방을 만들고 쟁점을 띄우면, 학생들의 입장 분포와 근거가 실시간으로 모여요. 학생은 로그인 없이 방 코드로 들어와요.' }),
-    err, btn)));
+  const points = [
+    ['📋', '쟁점을 여러 개 미리 넣어 두고 차례로 띄워요'],
+    ['📊', '입장 분포와 근거가 실시간으로 모여요'],
+    ['🔁', '토론 전후 입장 변화를 한눈에 비교해요'],
+  ];
+  root.replaceChildren(h('div', { class: 'hero' },
+    h('header', { class: 'hero-top' }, brand('선생님', 'index.html' + location.search)),
+    h('main', { class: 'hero-main' },
+      h('section', {},
+        h('span', { class: 'eyebrow' }, h('i'), '선생님 대시보드'),
+        h('h1', {}, '토론 수업을', h('br'), '바로 시작해요.'),
+        h('p', { class: 'lead', text: '방을 만들고 QR을 띄우면 학생들이 로그인 없이 들어와요.' }),
+        h('div', { style: 'display:flex;flex-direction:column;gap:12px' }, points.map(([ic, t]) => h('div', { class: 'row', style: 'font-size:16px' }, h('span', { style: 'font-size:22px', text: ic }), h('span', { text: t }))))),
+      h('section', {},
+        h('div', { class: 'login-card' },
+          h('h2', { style: 'font-size:24px;font-weight:800;letter-spacing:-.03em;margin-bottom:6px', text: '로그인' }),
+          h('p', { class: 'muted', style: 'margin:0 0 20px', text: '만든 토론방과 학생 응답은 이 계정에 저장돼요.' }),
+          btn, err,
+          h('p', { class: 'muted', style: 'margin:18px 0 0;font-size:13px', text: '학생은 로그인할 필요가 없어요. 학생 화면은 첫 화면의 "학생으로 참여하기"로 들어가요.' }))))));
 }
 
 /* ---------- 방 목록 ---------- */
 function roomList(user) {
-  const titleIn = h('input', { type: 'text', maxlength: 40, placeholder: '예: 2학년 3반 통합사회 · 3단원 토론', style: 'flex:1 1 260px' });
-  const make = h('button', { class: 'btn primary', type: 'submit', text: '새 방 만들기' });
-  const list = h('div', { style: 'display:grid;gap:10px;margin-top:14px' }, h('p', { class: 'muted', text: '불러오는 중…' }));
+  const titleIn = h('input', { type: 'text', maxlength: 40, placeholder: '토론방 이름 (예: 2학년 3반 통합사회 · 3단원 토론)', 'aria-label': '토론방 이름' });
+  const make = h('button', { class: 'btn', type: 'submit', text: '＋ 토론방 만들기' });
+  const list = h('div', {}, h('p', { class: 'muted', text: '불러오는 중…' }));
+  const who = user.displayName || (user.email || '').split('@')[0] || '선생님';
   root.replaceChildren(
-    h('header', { class: 'top' }, h('h1', { text: '실시간 토론 보드 · 교사' }), h('span', { class: 'sp' }),
+    h('header', { class: 'top' }, brand('선생님', 'index.html' + location.search), h('span', { class: 'sp' }),
+      h('span', { class: 'avatar', 'aria-hidden': 'true', text: who.slice(0, 1).toUpperCase() }),
       h('span', { class: 'muted', style: 'font-size:14px', text: user.email || '' }),
       h('button', { class: 'btn small', type: 'button', text: '로그아웃', onclick: () => signOut(fb.auth) })),
-    h('main', { class: 'wrap' },
-      h('form', { class: 'row', onsubmit: create }, titleIn, make),
-      h('p', { class: 'muted', style: 'font-size:14px', text: '방 하나에 쟁점을 여러 개 넣고 차례로 띄울 수 있어요.' }),
+    h('main', { class: 'dash' },
+      h('h2', { class: 'hi', text: `안녕하세요, ${who} 선생님 👋` }),
+      h('p', { class: 'muted', style: 'margin:0', text: '토론방 하나에 쟁점을 여러 개 넣고, 수업 흐름에 맞춰 차례로 띄울 수 있어요.' }),
+      h('form', { class: 'create', onsubmit: create },
+        h('div', { class: 't' }, '새 토론방', h('span', { text: '이름은 나중에 설정에서 바꿀 수 있어요' })),
+        titleIn, make),
       list));
 
   async function create(e) {
@@ -98,19 +120,35 @@ function roomList(user) {
 
   unsubs.push(onValue(ref(fb.db, `teachers/${user.uid}/debates`), (s) => {
     const rooms = Object.entries(s.val() || {}).sort((a, b) => (b[1].createdAt || 0) - (a[1].createdAt || 0));
-    if (!rooms.length) return list.replaceChildren(h('p', { class: 'muted', text: '아직 만든 방이 없어요. 위에서 수업 이름을 적고 방을 만들어 보세요.' }));
-    list.replaceChildren(...rooms.map(([code, r]) => h('div', { class: 'card row' },
-      h('b', { style: 'font-family:var(--code);letter-spacing:.1em', text: code }), h('span', { style: 'flex:1', text: r.title }),
-      h('span', { class: 'muted', style: 'font-size:13px', text: r.createdAt ? new Date(r.createdAt).toLocaleString('ko-KR') : '' }),
-      h('button', { class: 'btn small primary', type: 'button', text: '열기', onclick: () => nav(code) }),
-      h('button', { class: 'btn small danger', type: 'button', text: '삭제', onclick: async () => {
-        if (!confirm(`"${r.title}" 방과 학생들이 쓴 내용을 모두 지울까요? 되돌릴 수 없어요.`)) return;
-        try {
-          await remove(ref(fb.db, `debates/${code}`));
-          await remove(ref(fb.db, `teachers/${user.uid}/debates/${code}`));
-          toast('삭제했어요');
-        } catch (ex) { console.error(ex); toast('삭제하지 못했어요'); }
-      } }))));
+    if (!rooms.length) {
+      return list.replaceChildren(h('div', { class: 'empty' },
+        h('div', { class: 'big-ic', text: '💬' }),
+        h('p', { style: 'margin:0;font-weight:700;color:var(--ink);font-size:17px', text: '아직 만든 토론방이 없어요' }),
+        h('p', { style: 'margin:6px 0 0', text: '위에 이름을 적고 첫 토론방을 만들어 보세요.' })));
+    }
+    list.replaceChildren(
+      h('div', { class: 'sec-title' }, h('h3', { text: '내 토론방' }), h('span', { class: 'muted', style: 'font-size:14px', text: `${rooms.length}개` })),
+      h('div', { class: 'room-grid' }, rooms.map(([code, r]) => {
+        const del = h('button', { class: 'del', type: 'button', text: '삭제', 'aria-label': `${r.title} 삭제` });
+        del.addEventListener('click', async (ev) => {
+          ev.stopPropagation();
+          if (!confirm(`"${r.title}" 방과 학생들이 쓴 내용을 모두 지울까요? 되돌릴 수 없어요.`)) return;
+          try {
+            await remove(ref(fb.db, `debates/${code}`));
+            await remove(ref(fb.db, `teachers/${user.uid}/debates/${code}`));
+            toast('삭제했어요');
+          } catch (ex) { console.error(ex); toast('삭제하지 못했어요'); }
+        });
+        const card = h('div', { class: 'room', role: 'button', tabindex: '0', 'aria-label': `${r.title} 열기` },
+          h('span', { class: 'code', text: code }),
+          h('div', { class: 'name', text: r.title }),
+          h('div', { class: 'foot' },
+            h('span', { text: r.createdAt ? new Date(r.createdAt).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'short' }) : '' }),
+            h('span', { class: 'sp' }), del, h('span', { class: 'go', text: '들어가기 →' })));
+        card.addEventListener('click', () => nav(code));
+        card.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && ev.target === card) nav(code); });
+        return card;
+      })));
   }));
 }
 
@@ -131,6 +169,7 @@ function roomView(user, code) {
   root.replaceChildren(
     h('header', { class: 'top' },
       h('button', { class: 'btn small', type: 'button', text: '← 방 목록', onclick: () => nav(null) }),
+      logo(),
       titleEl,
       h('span', { class: 'pill' }, '방 코드 ', h('b', { text: code })),
       counts, h('span', { class: 'sp' }),
