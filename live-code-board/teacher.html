@@ -32,13 +32,22 @@
 #detail .live{max-height:46vh;min-height:80px;overflow:auto}
 .tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
 .big{font:700 clamp(48px,10vw,120px)/1 var(--code);letter-spacing:.12em;text-align:center;margin:10px 0}
-.counts{font-size:14px;color:var(--mute)}
+.counts{font-size:14px;color:var(--mute);font-variant-numeric:tabular-nums}
+.period{display:flex;flex-wrap:wrap;gap:4px}
+.period .btn{padding:0 11px;min-height:38px;font-size:14px;font-variant-numeric:tabular-nums}
+.period .btn[aria-pressed=true]{background:var(--accentF);border-color:var(--accent);color:var(--accent);font-weight:700}
+.scard .hd{width:100%;flex-wrap:wrap}
+.scard .hd b{overflow-wrap:anywhere}
+.scard .hd .tag,.scard .hd .muted{white-space:nowrap}
+.scard .ordinal{color:var(--mute);font-size:13px;font-variant-numeric:tabular-nums}
+.tools .muted{word-break:keep-all}
+@media(max-width:550px){.period{width:100%}.period .btn{flex:1 1 auto;padding:0 6px}}
 .hist .reply{border-top:1px solid var(--line);padding-top:8px;margin-top:8px;font-size:14px}
 .hist .reply p{margin:0 0 6px;white-space:pre-wrap}
 </style>
 </head>
 <body>
 <div id="app"></div>
-<script type="module" src="js/teacher.js?v=roster-20261215-1"></script>
+<script type="module" src="js/teacher.js?v=roster-20261215-2"></script>
 </body>
 </html>

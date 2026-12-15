@@ -147,7 +147,7 @@ function roomView(user, code) {
   const prevHands = new Set();
 
   const titleEl = h('h1', { text: '…' });
-  const counts = h('span', { class: 'counts' });
+  const counts = h('span', { class: 'counts', title:'화면에 표시한 카드 수 / 방에 저장된 전체 카드 수와 표시된 질문 수' });
   const openBtn = h('button', { class: 'btn small', type: 'button' });
   const handFilter = h('button', { class: 'btn small', type: 'button', 'aria-pressed': 'false', text: '질문한 학생만' });
   const soundBtn = h('button', { class: 'btn small', type: 'button', 'aria-pressed': 'false', text: '🔕 알림음 꺼짐' });
@@ -158,7 +158,22 @@ function roomView(user, code) {
   const reload = h('button', { class: 'btn', type: 'button', text: '명단 새로고침' });
   const sync = h('span', { class: 'muted', style: 'font-size:14px', role: 'status', text: '명단 불러오는 중…' });
   const found = h('span', { class: 'muted', style: 'font-size:14px' });
-  const toolbar = h('section', { class: 'tools', 'aria-label': '수업 명단' }, search, clearFilter, found,
+  // One record per Firebase student UID. Counts describe activity, not online presence.
+  let period = 'all';
+  const periods = {all:'전체 기록', today:'오늘 활동', earlier:'이전 기록', unknown:'시간 미상'};
+  const periodControls = h('div', { class:'period', role:'group', 'aria-label':'마지막 활동일 기준 보기 (한국 시간)' });
+  const buttons = new Map();
+  for (const [value, label] of Object.entries(periods)) {
+    const button = h('button', {
+      type:'button', class:'btn', text:label, 'aria-pressed':String(period === value),
+      title: value === 'today' ? '한국 시간 오늘 입장하거나 글을 저장하거나 손을 든 카드' : label,
+      onclick: () => { period = value; revealList = true; render(); }
+    });
+    if (value === 'unknown') button.classList.add('hidden');
+    periodControls.append(button);
+    buttons.set(value, button);
+  }
+  const toolbar = h('section', { class: 'tools', 'aria-label': '수업 명단' }, periodControls, search, clearFilter, found,
     h('span', { style:'flex:1' }), sync, reload);
   const detail = h('aside', { id: 'detail', class: 'hidden' });
   const split = h('div', { class: 'split' }, grid, detail);
@@ -180,6 +195,7 @@ function roomView(user, code) {
       bcClear, handFilter, soundBtn, openBtn),
     h('main', { class: 'wrap' }, toolbar, empty, split));
   function resetFilters() {
+    period = 'all';
     onlyHands = false;
     revealList = true;
     handFilter.setAttribute('aria-pressed', 'false');
@@ -282,8 +298,8 @@ function roomView(user, code) {
       }
       if (!active) return;
       const n = Object.keys(data?.students || {}).length;
-      sync.textContent = (live ? '실시간 연결' : '주기적으로 확인 중') + ' · 명단 ' + n + '명 확인';
-      if (manual) toast('학생 ' + n + '명의 명단을 다시 불러왔어요.');
+      sync.textContent = (live ? '실시간 연결' : '주기적으로 확인 중') + ' · 기록 ' + n + '개 확인';
+      if (manual) toast('학생 카드 ' + n + '개를 다시 불러왔어요.');
     } catch {
       if (active) sync.textContent = live ? '실시간 연결 · 명단 재확인 실패' : '연결 지연 · 다시 시도 중';
     } finally {
@@ -330,15 +346,29 @@ function roomView(user, code) {
     openBtn.textContent = m.open ? '방 닫기' : '방 다시 열기';
     bcClear.classList.toggle('hidden', !m.broadcast);
     const list = sortedStudents();
-    const nHand = list.filter((s) => s.hand).length;
-    counts.textContent = `학생 ${list.length}명 · 질문 ${nHand}명${m.open ? '' : ' · 닫힘'}`;
+    const koreaDay = ms => Math.floor((ms + 9 * 3600000) / 86400000);
+    const today = koreaDay(Date.now());
+    const totals = { all:list.length, today:0, earlier:0, unknown:0 };
+    for (const s of list) {
+      const last = Math.max(s.updatedAt || 0, s.joinedAt || 0, s.handAt || 0);
+      const day = koreaDay(last);
+      s.period = !last || day > today ? 'unknown' : day === today ? 'today' : 'earlier';
+      totals[s.period]++;
+    }
+    if (period === 'unknown' && !totals.unknown) period = 'all';
+    for (const [value, button] of buttons) {
+      const label = periods[value] + ' ' + totals[value];
+      if (button.textContent !== label) button.textContent = label;
+      button.setAttribute('aria-pressed', String(value === period));
+      button.classList.toggle('hidden', value === 'unknown' && !totals.unknown);
+    }
     empty.classList.toggle('hidden', list.length > 0);
     split.classList.toggle('hidden', list.length === 0);
 
     const query = key(search.value);
     handFilter.textContent = onlyHands ? '질문한 학생만 보기 해제' : '질문한 학생만';
-    clearFilter.classList.toggle('hidden', !query && !onlyHands);
-    let shown = 0;
+    clearFilter.classList.toggle('hidden', period === 'all' && !query && !onlyHands);
+    let shown = 0, shownHands = 0;
     const seen = new Set();
     for (const s of list) {
       seen.add(s.uid);
@@ -346,10 +376,10 @@ function roomView(user, code) {
       if (!c) {
         c = {
           el: h('button', { class: 'scard', type: 'button', onclick: () => select(s.uid) }),
-          name: h('b'), kind: h('span', { class: 'tag' }), time: h('span', { class: 'muted', style: 'font-size:12px' }),
+          ordinal: h('span', { class:'ordinal', 'aria-hidden':'true' }), name: h('b'), kind: h('span', { class: 'tag' }), time: h('span', { class: 'muted', style: 'font-size:12px' }),
           q: h('div', { class: 'q' }), pre: h('pre'),
         };
-        c.el.append(h('div', { class: 'hd' }, c.name, c.kind, h('span', { class: 'sp' }), c.time), c.q, c.pre);
+        c.el.append(h('div', { class: 'hd' }, c.ordinal, c.name, c.kind, h('span', { class: 'sp' }), c.time), c.q, c.pre);
         cards.set(s.uid, c);
       }
       c.name.textContent = (s.hand ? '✋ ' : '') + (s.name || '이름 없음');
@@ -367,11 +397,17 @@ function roomView(user, code) {
       }
       c.el.classList.toggle('hand', !!s.hand);
       c.el.classList.toggle('sel', selected === s.uid);
-      const visible = (!onlyHands || s.hand) && (!query || key(s.name).includes(query));
-      if (visible) shown++;
+      const visible = (period === 'all' || period === s.period) && (!onlyHands || s.hand) &&
+        (!query || key(s.name || '이름 없음').includes(query));
+      if (visible) {
+        shown++;
+        if (s.hand) shownHands++;
+        c.ordinal.textContent = shown + '.';
+      }
       c.el.classList.toggle('hidden', !visible);
     }
-    found.textContent = (query || onlyHands) ? (shown + '명 표시 / 전체 ' + list.length + '명') : '';
+    counts.textContent = `카드 ${shown}/${list.length} · 질문 ${shownHands}건${m.open ? '' : ' · 닫힘'}`;
+    found.textContent = list.length && !shown ? '조건에 맞는 카드가 없습니다.' : '';
     // A detail pane normally hides the grid on mobile. Keep matches accessible.
     grid.style.display = revealList ? 'grid' : '';
     const want = list.map((s) => cards.get(s.uid).el);
