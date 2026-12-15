@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>실시간 토론 보드</title>
+<meta name="description" content="사회 쟁점에 대한 학생들의 입장과 근거를 실시간으로 모으고, 댓글·공감으로 토론하는 수업용 보드">
+<link rel="stylesheet" href="css/style.css">
+<style>
+.choices{display:grid;gap:12px;margin-top:18px}
+.choice{display:block;text-decoration:none;color:inherit;border:1.5px solid var(--line);border-radius:14px;padding:16px 18px;background:var(--card)}
+.choice:hover{border-color:var(--accent)}
+.choice b{font-size:18px;display:block;margin-bottom:4px}
+.choice span{color:var(--mute);font-size:15px}
+</style>
+</head>
+<body>
+<div class="center"><div class="panel" style="width:min(520px,100%)">
+  <h2>실시간 토론 보드</h2>
+  <p class="muted" style="margin:0">쟁점에 대한 입장과 근거를 올리면 선생님 화면에 입장 분포와 근거가 바로 모여요. 친구들의 근거에 공감하고 댓글로 토론해요.</p>
+  <div class="choices">
+    <a class="choice" href="student.html"><b>🧑‍🎓 학생으로 들어가기</b><span>방 코드와 이름만 있으면 돼요. 로그인 없음.</span></a>
+    <a class="choice" href="teacher.html"><b>🧑‍🏫 교사 대시보드</b><span>Google 계정으로 로그인해서 방과 쟁점을 만들고 토론을 진행해요.</span></a>
+  </div>
+</div></div>
+<script>
+if (location.search) for (const a of document.querySelectorAll('.choice')) a.href += location.search;
+</script>
+</body>
+</html>
