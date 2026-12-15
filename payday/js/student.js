@@ -27,7 +27,7 @@ function joinView() {
   const go = h('button', { class: 'btn primary big', type: 'submit', text: '입장하기' });
   const form = h('form', { class: 'login-card', style: 'width:min(440px,100%);margin:0 auto' },
     h('div', { style: 'font-size:40px;line-height:1;margin-bottom:10px', text: '💸' }),
-    h('h2', { style: 'font-size:26px;font-weight:900;margin-bottom:6px', text: '게임방 들어가기' }),
+    h('h2', { style: 'font-size:26px;font-weight:800;margin-bottom:6px', text: '게임방 들어가기' }),
     h('p', { class: 'muted', style: 'margin:0 0 20px', text: '선생님이 알려준 방 코드와 이름을 적어 주세요.' }),
     h('label', { class: 'field' }, h('span', { text: '방 코드' }), codeIn),
     h('label', { class: 'field' }, h('span', { text: '이름' }), nameIn),
@@ -106,7 +106,7 @@ function jobView(room, uid, me, meta) {
   root.replaceChildren(
     h('header', { class: 'top' }, brand(me.name)),
     h('main', { class: 'st-wrap', style: 'max-width:1000px' },
-      h('h2', { style: 'font-size:26px;font-weight:900;margin:8px 0 4px', text: '어떤 직업으로 사회생활을 시작할까요?' }),
+      h('h2', { style: 'font-size:26px;font-weight:800;margin:8px 0 4px', text: '어떤 직업으로 사회생활을 시작할까요?' }),
       h('p', { class: 'muted', style: 'margin:0 0 16px', text: '네 직업 모두 월급은 비슷해요. 대신 수당이 생기는 방식과 위험이 달라요. 게임 중에는 바꿀 수 없어요!' }),
       cardsEl,
       h('p', { class: 'muted', style: 'font-size:13px;margin:14px 0', text: '금액은 2026년 공무원 봉급표, 사회복지시설 인건비 가이드라인, 최저임금 고시를 따랐어요.' }),
@@ -198,7 +198,7 @@ function game(room, uid, mine) {
     }
     const steps = ['월급날', '이번 달 사건', '생활비', '돈 굴리기'];
     const stepper = h('div', { class: 'stepper', 'aria-label': `${step + 1}단계 / 4단계` }, steps.map((_, i) => h('span', { class: i < step ? 'on' : i === step ? 'now' : '' })));
-    const title = h('h2', { style: 'font-size:22px;font-weight:900;margin-bottom:4px' }, `${monthLabel(st.cur.m, meta.total)} · ${steps[step]}`);
+    const title = h('h2', { style: 'font-size:22px;font-weight:800;margin-bottom:4px' }, `${monthLabel(st.cur.m, meta.total)} · ${steps[step]}`);
     const views = [payView, eventView, spendView, () => assetsView(true)];
     const canNext = step !== 1 || st.cur.cards.every((c) => c.choice != null);
     const nextBtn = step < 3
@@ -339,7 +339,7 @@ function game(room, uid, mine) {
         h('div', { class: 'li' }, h('span', { text: '예금·적금 (세후 이자 포함)' }), h('b', { text: won(nw.dep) })),
         h('div', { class: 'li' }, h('span', { text: '투자 평가액' }), h('b', { text: won(nw.funds) })),
         h('div', { class: 'li' }, h('span', { text: '빚 (대출 + 남은 할부)' }), h('b', { class: 'minus', text: '-' + won(nw.debt) })),
-        h('div', { class: 'li' }, h('span', { style: 'font-weight:900', text: '순자산' }), h('b', { style: 'font-size:18px', text: won(nw.total) }))),
+        h('div', { class: 'li' }, h('span', { style: 'font-weight:800', text: '순자산' }), h('b', { style: 'font-size:18px', text: won(nw.total) }))),
       st.hist.length > 1 ? h('div', { style: 'margin-top:10px' }, h('div', { class: 'muted', style: 'font-size:13px', text: '순자산 변화' }), sparkline([0, ...st.hist.map((x) => x.nw)].slice(-37))) : null);
 
     const left = man(st.cash);
@@ -454,7 +454,7 @@ function game(room, uid, mine) {
       h('div', { class: 'card bigcenter' }, h('div', { class: 'emo', text: '🏁' }),
         h('h2', { style: 'margin:8px 0', text: `${st.m}개월의 사회생활 끝!` }),
         h('div', { class: 'muted', text: '최종 순자산' }),
-        h('div', { style: 'font-size:38px;font-weight:900;letter-spacing:-.04em', class: nw.total < 0 ? 'minus' : '', text: won(nw.total) }),
+        h('div', { style: 'font-size:38px;font-weight:800;letter-spacing:-.04em', class: nw.total < 0 ? 'minus' : '', text: won(nw.total) }),
         meta.showRank ? rankBox : null,
         h('div', { style: 'margin-top:8px', class: 'muted', text: `만족도 ${st.sat} · 통장 ${man(st.cash)} · 예적금 ${man(nw.dep)} · 투자 ${man(nw.funds)} · 빚 ${man(nw.debt)}` }),
         st.hist.length > 1 ? h('div', { style: 'margin-top:14px' }, sparkline([0, ...st.hist.map((x) => x.nw)])) : null),

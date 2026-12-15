@@ -78,7 +78,7 @@ function loginView() {
           h('span', { text: '📺 큰 화면 발표 모드, 결과 CSV' }))),
       h('section', {},
         h('div', { class: 'login-card' },
-          h('h2', { style: 'font-size:24px;font-weight:900;margin-bottom:6px', text: '로그인' }),
+          h('h2', { style: 'font-size:24px;font-weight:800;margin-bottom:6px', text: '로그인' }),
           h('p', { class: 'muted', style: 'margin:0 0 20px', text: '만든 게임방과 학생 기록은 이 계정에 저장돼요.' }),
           btn, err)))));
 }
@@ -92,7 +92,7 @@ function roomList(user) {
   const list = h('div', {}, h('p', { class: 'muted', text: '불러오는 중…' }));
   root.replaceChildren(top(user),
     h('main', { class: 'dash' },
-      h('h2', { style: 'font-size:26px;font-weight:900', text: '월급날 서바이벌 게임방' }),
+      h('h2', { style: 'font-size:26px;font-weight:800', text: '월급날 서바이벌 게임방' }),
       h('p', { class: 'muted', style: 'margin:4px 0 0', text: '기간과 학자금대출만 정하면 바로 시작할 수 있어요. 모두 통장 100만 원으로 출발해요.' }),
       h('form', { class: 'create', onsubmit: create },
         h('label', { class: 'field', style: 'margin:0' }, h('span', { text: '방 이름' }), titleIn),
@@ -184,7 +184,7 @@ function roomView(user, code) {
     qr.firstElementChild?.setAttribute('aria-label', '학생 접속 QR 코드');
     const joinCard = h('div', { class: 'card', style: 'text-align:center' },
       h('div', { class: 'muted', style: 'font-size:13px;font-weight:700', text: '학생 입장 코드' }),
-      h('div', { style: 'font-family:ui-monospace,monospace;font-size:38px;font-weight:900;letter-spacing:.18em;color:#25694d', text: code }), qr,
+      h('div', { style: 'font-family:ui-monospace,monospace;font-size:38px;font-weight:800;letter-spacing:.18em;color:#25694d', text: code }), qr,
       h('div', { class: 'row', style: 'justify-content:center;margin-top:10px' },
         h('button', { class: 'btn small', type: 'button', text: '크게 보기', onclick: () => showQr() }),
         h('button', { class: 'btn small', type: 'button', text: '주소 복사', onclick: () => copyText(studentUrl(code)) })));
@@ -207,7 +207,7 @@ function roomView(user, code) {
         m < total ? h('div', { style: 'margin-top:14px' },
           h('div', { style: 'font-weight:800;margin-bottom:8px', text: `📣 ${monthLabel(m + 1, total)}에 일어날 일` }),
           h('label', {}, '주식 시장 분위기', seg('mood', [['random', '🎲 랜덤'], ...Object.entries(MOODS).map(([k, v]) => [k, `${v.icon} ${v.label}`])])),
-          h('label', { style: 'flex-direction:row;align-items:center;gap:6px;font-weight:600' }, h('input', { type: 'checkbox', checked: form.hint, onchange: (e) => { form.hint = e.target.checked; } }), '학생에게 전망으로 미리 알려 주기'),
+          h('label', { style: 'flex-direction:row;align-items:center;gap:6px;font-weight:700' }, h('input', { type: 'checkbox', checked: form.hint, onchange: (e) => { form.hint = e.target.checked; } }), '학생에게 전망으로 미리 알려 주기'),
           h('label', {}, `기준금리 (지금 ${ratesAt(meta, m).base}%)`, seg('rateD', [[0, '유지'], [0.25, '+0.25%p'], [0.5, '+0.5%p'], [-0.25, '−0.25%p'], [-0.5, '−0.5%p']])),
           h('label', {}, '물가', seg('infl', [[0, '그대로'], [1, '+1%'], [2, '+2%'], [3, '+3%']])),
           h('label', {}, `경기 (지금 ${ECON[curEcon]})`, seg('econ', [['', '유지'], ['boom', '🌞 호황'], ['normal', '⛅ 보통'], ['slump', '🌧️ 침체']])),
@@ -273,7 +273,7 @@ function roomView(user, code) {
     if (prevRet) news.push(`지난달 결과: 국내 ${prevRet.kr}% · 해외 ${prevRet.us}% · 채권 ${prevRet.bond}%`);
     const jobsCount = Object.keys(JOBS).map((k) => [k, list.filter((r) => r.job === k).length]);
     main.replaceChildren(
-      h('div', { class: 'card' }, h('div', { class: 'row', style: 'justify-content:space-between' }, h('h2', { style: 'font-size:24px;font-weight:900', text: meta.title }),
+      h('div', { class: 'card' }, h('div', { class: 'row', style: 'justify-content:space-between' }, h('h2', { style: 'font-size:24px;font-weight:800', text: meta.title }),
         h('span', { class: 'pill mint', text: meta.phase === 'end' ? '게임 끝' : m ? `${m} / ${meta.total}개월 진행 중` : '시작 전' })),
         h('div', { class: 'grid2', style: 'margin-top:12px;grid-template-columns:repeat(auto-fit,minmax(160px,1fr))' },
           stat('참여 학생', `${list.length}명`), stat('평균 순자산', man(avg((r) => r.nw))), stat('평균 만족도', avg((r) => r.sat).toFixed(0)), stat('직업', jobsCount.map(([k, c]) => `${JOBS[k].icon}${c}`).join(' '))),
@@ -359,7 +359,7 @@ function roomView(user, code) {
     const qr = h('div', { class: 'qrbig', style: 'width:min(70vh,520px);margin:0 auto' });
     qr.innerHTML = makeQr(studentUrl(code)).createSvgTag({ cellSize: 6, margin: 0, scalable: true });
     qr.firstElementChild?.setAttribute('style', 'width:100%;height:100%;display:block');
-    dlg.append(h('div', { style: 'font-family:ui-monospace,monospace;font-size:56px;font-weight:900;letter-spacing:.2em;color:#25694d', text: code }), qr,
+    dlg.append(h('div', { style: 'font-family:ui-monospace,monospace;font-size:56px;font-weight:800;letter-spacing:.2em;color:#25694d', text: code }), qr,
       h('p', { class: 'muted', text: studentUrl(code) }), h('button', { class: 'btn', type: 'button', text: '닫기', onclick: () => dlg.close() }));
     document.body.append(dlg);
     dlg.addEventListener('close', () => dlg.remove());
