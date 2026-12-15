@@ -1,5 +1,5 @@
 import {
-  setup, $, h, toast, ROOM_RE, EMU, notConfigured, optionsFor, optLabel, TAGS, PHASE_LABEL, nick, bars, changeBox,
+  setup, $, h, toast, ROOM_RE, EMU, brand, logo, notConfigured, optionsFor, optLabel, TAGS, PHASE_LABEL, nick, bars, changeBox,
   signInAnonymously, ref, get, set, update, remove, push, onValue, serverTimestamp,
 } from './common.js';
 import { makeReasons } from './reasons.js';
@@ -13,19 +13,24 @@ function start() {
   const saved = JSON.parse(localStorage.getItem('dbb-student') || '{}');
   const room0 = (params.get('room') || saved.room || '').toUpperCase();
 
-  const codeIn = h('input', { type: 'text', value: room0, maxlength: 5, autocomplete: 'off', placeholder: '예: K7QM2', style: 'text-transform:uppercase;font-family:var(--code);letter-spacing:.15em' });
+  const codeIn = h('input', { type: 'text', value: room0, maxlength: 5, autocomplete: 'off', placeholder: 'K7QM2', style: 'text-transform:uppercase;font-family:var(--code);letter-spacing:.15em' });
   const nameIn = h('input', { type: 'text', value: saved.name || '', maxlength: 20, autocomplete: 'name', placeholder: '예: 홍길동' });
   const sidIn = h('input', { type: 'text', value: saved.sid || '', maxlength: 20, autocomplete: 'off', inputmode: 'numeric', placeholder: '예: 20315' });
   const sidField = h('label', { class: 'field hidden' }, h('span', { text: '학번' }), sidIn);
   const err = h('p', { class: 'notice warn hidden', role: 'alert' });
   const go = h('button', { class: 'btn primary', type: 'submit', text: '입장하기' });
-  const form = h('form', { class: 'panel' },
-    h('h2', { text: '실시간 토론 보드' }),
-    h('p', { class: 'muted', text: '선생님이 알려준 방 코드를 넣고 들어오세요.' }),
+  const form = h('form', { class: 'login-card', style: 'width:min(440px,100%);margin:0 auto' },
+    h('div', { style: 'font-size:34px;line-height:1;margin-bottom:10px', text: '🙋' }),
+    h('h2', { style: 'font-size:26px;font-weight:800;letter-spacing:-.03em;margin-bottom:6px', text: '토론방 들어가기' }),
+    h('p', { class: 'muted', style: 'margin:0 0 20px', text: '선생님이 알려준 방 코드와 이름을 적어 주세요.' }),
     h('label', { class: 'field' }, h('span', { text: '방 코드' }), codeIn),
     h('label', { class: 'field' }, h('span', { text: '이름' }), nameIn),
     sidField, err, go);
-  root.replaceChildren(h('div', { class: 'center' }, form));
+  go.style.cssText = 'width:100%;min-height:52px;font-size:17px;margin-top:4px';
+  codeIn.style.cssText += ';font-size:22px;text-align:center;min-height:56px';
+  root.replaceChildren(h('div', { class: 'hero' },
+    h('header', { class: 'hero-top' }, brand('', 'index.html' + (EMU ? '?emu=1' : ''))),
+    h('main', { style: 'flex:1;display:grid;place-items:center;padding:10px 18px 60px' }, form)));
 
   // 방 코드가 맞으면 학번 칸이 필요한지 미리 확인
   let metaCache = null;
@@ -85,7 +90,7 @@ function board(room, uid, myName) {
   const status = h('span', { class: 'pill' }, h('span', { class: 'dot on' }), h('span', { text: '연결됨' }));
   const main = h('main', { style: 'max-width:1300px;margin:0 auto;padding:16px max(3vw,14px);display:flex;flex-direction:column;gap:16px' });
   root.replaceChildren(
-    h('header', { class: 'top' }, titleEl, h('span', { class: 'pill' }, '방 ', h('b', { text: room })), h('span', { class: 'pill', text: myName }), h('span', { class: 'sp' }), status),
+    h('header', { class: 'top' }, logo(), titleEl, h('span', { class: 'pill' }, '방 ', h('b', { text: room })), h('span', { class: 'pill', text: myName }), h('span', { class: 'sp' }), status),
     main);
 
   // 화면 조각

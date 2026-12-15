@@ -3,28 +3,53 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>실시간 토론 보드</title>
+<title>토론 보드 · 우리 반의 생각을 한눈에</title>
 <meta name="description" content="사회 쟁점에 대한 학생들의 입장과 근거를 실시간으로 모으고, 댓글·공감으로 토론하는 수업용 보드">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="css/style.css">
-<style>
-.choices{display:grid;gap:12px;margin-top:18px}
-.choice{display:block;text-decoration:none;color:inherit;border:1.5px solid var(--line);border-radius:14px;padding:16px 18px;background:var(--card)}
-.choice:hover{border-color:var(--accent)}
-.choice b{font-size:18px;display:block;margin-bottom:4px}
-.choice span{color:var(--mute);font-size:15px}
-</style>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath d='M5 9a6 6 0 0 1 6-6h12a6 6 0 0 1 6 6v6a6 6 0 0 1-6 6h-7l-6 5v-5a6 6 0 0 1-5-6z' fill='%232f6fde'/%3E%3Cpath d='M35 21a6 6 0 0 0-6-6H19a6 6 0 0 0-6 6v5a6 6 0 0 0 6 6h6l6 5v-5.2A6 6 0 0 0 35 26z' fill='%23e5534b'/%3E%3C/svg%3E">
 </head>
 <body>
-<div class="center"><div class="panel" style="width:min(520px,100%)">
-  <h2>실시간 토론 보드</h2>
-  <p class="muted" style="margin:0">쟁점에 대한 입장과 근거를 올리면 선생님 화면에 입장 분포와 근거가 바로 모여요. 친구들의 근거에 공감하고 댓글로 토론해요.</p>
-  <div class="choices">
-    <a class="choice" href="student.html"><b>🧑‍🎓 학생으로 들어가기</b><span>방 코드와 이름만 있으면 돼요. 로그인 없음.</span></a>
-    <a class="choice" href="teacher.html"><b>🧑‍🏫 교사 대시보드</b><span>Google 계정으로 로그인해서 방과 쟁점을 만들고 토론을 진행해요.</span></a>
-  </div>
-</div></div>
-<script>
-if (location.search) for (const a of document.querySelectorAll('.choice')) a.href += location.search;
+<div class="hero">
+  <header class="hero-top">
+    <span class="brand" id="brand"></span>
+  </header>
+  <main class="hero-main">
+    <section>
+      <span class="eyebrow"><i></i>실시간으로 모이는 우리 반 토론</span>
+      <h1>우리 반의 생각,<br><span class="pro">찬성</span>과 <span class="con">반대</span>를<br>한눈에.</h1>
+      <p class="lead">쟁점에 대한 입장과 근거를 올리면 선생님 화면에 분포와 근거가 바로 모여요. 친구의 근거에 공감하고 댓글로 토론한 뒤, 생각이 어떻게 바뀌었는지 함께 확인해요.</p>
+      <div class="enter">
+        <a class="main" href="student.html"><span class="ic">🙋</span><b>학생으로 참여하기</b><span>방 코드와 이름만 있으면 돼요</span></a>
+        <a href="teacher.html"><span class="ic">🧑‍🏫</span><b>선생님 대시보드</b><span>Google 로그인 후 토론방 만들기</span></a>
+      </div>
+      <div class="steps">
+        <span><em>1</em>입장 고르기</span>
+        <span><em>2</em>근거 나누기</span>
+        <span><em>3</em>댓글·공감으로 토론</span>
+        <span><em>4</em>생각 변화 확인</span>
+      </div>
+    </section>
+    <section class="hero-art" aria-hidden="true">
+      <div class="mock">
+        <div class="tagline">② 근거 공개·토론 · 참여 27명</div>
+        <div class="q">청소년의 SNS 이용 시간을<br>법으로 제한해야 한다</div>
+        <div class="split"><div style="flex:15;background:var(--pro)">찬성 56%</div><div style="flex:9;background:var(--con)">반대 33%</div><div style="flex:3;background:#a8a8a8"></div></div>
+        <div class="legend"><span>찬성 15명</span><span>반대 9명 · 유보 3명</span></div>
+        <div class="bubble p"><b>익명 수달 27 · 통계·자료</b>근거를 자료와 함께 적어요</div>
+        <div class="heart">♥ 공감 8 · 💬 댓글 3</div>
+        <div class="bubble c"><b>익명 고래 14 · 답글</b>그 자료로 인과관계까지 말할 수 있을까요?</div>
+      </div>
+      <div class="float b">⭐ 선생님 추천 근거</div>
+      <div class="float a">찬성 → 반대 <b style="color:var(--con)">4명</b></div>
+    </section>
+  </main>
+</div>
+<script type="module">
+import { LOGO_SVG } from './js/brand.js';
+const b = document.getElementById('brand');
+b.innerHTML = LOGO_SVG + '<b>토론 보드</b>';
+if (location.search) for (const a of document.querySelectorAll('.enter a')) a.href += location.search;
 </script>
 </body>
 </html>

@@ -193,3 +193,5 @@ export function changeBox(issue, stances) {
   if (c.list.length) box.append(h('ul', { class: 'flows' }, c.list.map((f) => h('li', {}, h('span', { text: f.from }), ' → ', h('span', { text: f.to }), h('b', { text: ` ${f.n}명` })))));
   return box;
 }
+
+export * from './brand.js';
