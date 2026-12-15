@@ -114,6 +114,9 @@ function roomList(user) {
 
 /* ---------- 방 화면 ---------- */
 function roomView(user, code) {
+  code = code.trim().toUpperCase();
+  if (!/^[A-Z2-9]{5}$/.test(code)) { roomList(user); return; }
+  let D = null, revealList = false;
   const base = `rooms/${code}`;
   let data = null, selected = null, onlyHands = false, sound = false;
   const cards = new Map();
@@ -150,6 +153,13 @@ function roomView(user, code) {
   const soundBtn = h('button', { class: 'btn small', type: 'button', 'aria-pressed': 'false', text: '🔕 알림음 꺼짐' });
   const bcClear = h('button', { class: 'btn small hidden', type: 'button', text: '공유 내리기' });
   const grid = h('div', { id: 'grid' });
+  const search = h('input', { type: 'text', placeholder: '반·번호 또는 별명 검색', 'aria-label': '학생 검색', autocomplete: 'off', maxlength: 40, style: 'width:min(100%,250px);padding:7px 12px' });
+  const clearFilter = h('button', { class: 'btn small hidden', type: 'button', text: '전체 학생 보기' });
+  const reload = h('button', { class: 'btn', type: 'button', text: '명단 새로고침' });
+  const sync = h('span', { class: 'muted', style: 'font-size:14px', role: 'status', text: '명단 불러오는 중…' });
+  const found = h('span', { class: 'muted', style: 'font-size:14px' });
+  const toolbar = h('section', { class: 'tools', 'aria-label': '수업 명단' }, search, clearFilter, found,
+    h('span', { style:'flex:1' }), sync, reload);
   const detail = h('aside', { id: 'detail', class: 'hidden' });
   const split = h('div', { class: 'split' }, grid, detail);
   const empty = h('div', { class: 'panel', style: 'margin:30px auto;text-align:center' },
@@ -168,10 +178,22 @@ function roomView(user, code) {
       h('button', { class: 'btn small', type: 'button', text: '학생 주소 복사', onclick: () => copyText(studentUrl(code)) }),
       h('button', { class: 'btn small primary', type: 'button', text: '📢 전체에 공유', onclick: () => broadcastDialog() }),
       bcClear, handFilter, soundBtn, openBtn),
-    h('main', { class: 'wrap' }, empty, split));
+    h('main', { class: 'wrap' }, toolbar, empty, split));
+  function resetFilters() {
+    onlyHands = false;
+    revealList = true;
+    handFilter.setAttribute('aria-pressed', 'false');
+    search.value = '';
+    render();
+  }
+  search.addEventListener('input', () => { revealList = true; render(); });
+  clearFilter.addEventListener('click', resetFilters);
+  reload.addEventListener('click', () => { resetFilters(); refreshRoster(true); });
+  function key(text) { return String(text || '').normalize('NFKC').toLowerCase().replace(/\s/g,''); }
 
   openBtn.addEventListener('click', () => update(ref(fb.db, `${base}/meta`), { open: !data?.meta?.open }).catch(fail));
   handFilter.addEventListener('click', () => {
+    revealList = true;
     onlyHands = !onlyHands; handFilter.setAttribute('aria-pressed', String(onlyHands)); render();
   });
   soundBtn.addEventListener('click', () => {
@@ -181,16 +203,116 @@ function roomView(user, code) {
   });
   bcClear.addEventListener('click', () => set(ref(fb.db, `${base}/meta/broadcast`), null).then(() => toast('공유를 내렸어요')).catch(fail));
 
-  unsubs.push(onValue(ref(fb.db, base), (s) => {
-    data = s.val();
-    if (!data?.meta) { root.replaceChildren(h('div', { class: 'center' }, h('div', { class: 'panel' }, h('h2', { text: '방을 찾을 수 없어요' }), h('button', { class: 'btn', type: 'button', text: '방 목록으로', onclick: () => nav(null) })))); return; }
-    const hands = new Set(Object.entries(data.students || {}).filter(([, v]) => v.hand).map(([k]) => k));
+  let active = true, live = false, syncing = false, controller, lastCheck = 0;
+  const roomRef = ref(fb.db, base);
+  function showRoom(next) {
+    if (!active) return;
+    data = next;
+    if (!data?.meta) {
+      clearSubs();
+      root.replaceChildren(h('div', { class: 'center' }, h('div', { class: 'panel' },
+        h('h2', { text: '방을 찾을 수 없어요' }), h('button', { class: 'btn', type: 'button', text: '방 목록으로', onclick: () => nav(null) }))));
+      return;
+    }
+    const hands = new Set(Object.entries(data.students || {}).filter(([, v]) => v?.hand).map(([k]) => k));
     if (sound && [...hands].some((k) => !prevHands.has(k))) beep();
     prevHands.clear(); hands.forEach((k) => prevHands.add(k));
     render();
-  }, (e) => { console.error(e); toast('이 방을 볼 권한이 없어요'); }));
-  const tick = setInterval(render, 5000);
-  unsubs.push(() => clearInterval(tick));
+  }
+
+  function denyAccess() {
+    if (!active) return;
+    clearSubs();
+    root.replaceChildren(h('main', {class:'center'}, h('section',{class:'panel'},
+      h('h2',{text:'이 방을 열 수 없어요'}),
+      h('p',{text:'방을 만든 선생님 계정으로 로그인했는지 확인해 주세요.'}),
+      h('button',{class:'btn',type:'button',text:'방 목록',onclick:()=>nav(null)}))));
+  }
+
+  // Ask Firebase directly when the stream stalls. Only the signed-in owner
+  // can read the room. Never log the URL or keep a second copy of the token.
+  async function readRoster(full, shallow, signal) {
+    const path = full ? base : base + '/students';
+    if (EMU) return (await get(ref(fb.db, path))).val();
+    const url = new URL('/' + path + '.json', fb.app.options.databaseURL);
+    url.searchParams.set('auth', await user.getIdToken());
+    if (shallow) url.searchParams.set('shallow', 'true');
+    const response = await fetch(url, {signal, cache:'no-store', credentials:'omit', referrerPolicy:'no-referrer', redirect:'error'});
+    if (!response.ok) throw new Error('HTTP_' + response.status);
+    return response.json();
+  }
+
+  async function refreshRoster(manual = false) {
+    if (!active || syncing || (!manual && document.hidden)) return;
+    syncing = true;
+    lastCheck = Date.now();
+    reload.disabled = true;
+    if (manual || !live) sync.textContent = '서버에서 명단 확인 중…';
+    controller = new AbortController();
+    const alarm = setTimeout(() => controller.abort(), 9500);
+    const before = data;
+    try {
+      const full = !data?.meta;
+      const peek = !manual && !full && live && !EMU;
+      let result = await readRoster(full, peek, controller.signal);
+      if (!active) return;
+      if (peek) {
+        const keys = Object.keys(result || {});
+        const current = data.students || {};
+        if (keys.length === Object.keys(current).length && keys.every(k => Object.hasOwn(current,k))) {
+          sync.textContent = '실시간 연결 · 명단 확인됨';
+          return;
+        }
+        result = await readRoster(false, false, controller.signal);
+      }
+      if (!active || user.uid !== fb.auth.currentUser?.uid) return;
+      if (full && !data) showRoom(result);
+      else if (!full && data) {
+        const students = { ...(result || {}) };
+        // A stream event arriving during this read may be newer than the response.
+        if (data !== before) {
+          for (const [id, student] of Object.entries(data.students || {})) {
+            const prior = before.students?.[id];
+            if (!prior || (students[id] && (student.updatedAt || 0) > (students[id].updatedAt || 0)) ||
+                (prior.hand !== student.hand && students[id])) students[id] = student;
+          }
+          for (const id of Object.keys(before.students || {})) if (!data.students?.[id]) delete students[id];
+        }
+        showRoom({...data, students});
+      }
+      if (!active) return;
+      const n = Object.keys(data?.students || {}).length;
+      sync.textContent = (live ? '실시간 연결' : '주기적으로 확인 중') + ' · 명단 ' + n + '명 확인';
+      if (manual) toast('학생 ' + n + '명의 명단을 다시 불러왔어요.');
+    } catch {
+      if (active) sync.textContent = live ? '실시간 연결 · 명단 재확인 실패' : '연결 지연 · 다시 시도 중';
+    } finally {
+      clearTimeout(alarm);
+      syncing = reload.disabled = false;
+    }
+  }
+  const resume = () => { if (!document.hidden && Date.now()-lastCheck > 2500) refreshRoster(); };
+  document.addEventListener('visibilitychange', resume);
+  window.addEventListener('online', resume);
+  const tick = setInterval(() => {
+    render();
+    if (Date.now() - lastCheck >= (live ? 30000 : 8000)) refreshRoster();
+  }, 5000);
+  const initial = setTimeout(() => refreshRoster(), 2200);
+  unsubs.push(() => {
+    active = false;
+    clearTimeout(initial);
+    clearInterval(tick);
+    controller?.abort();
+    document.removeEventListener('visibilitychange', resume);
+    window.removeEventListener('online', resume);
+  });
+  unsubs.push(onValue(ref(fb.db, '.info/connected'), snap => {
+    live = !!snap.val();
+    sync.textContent = live ? '실시간 연결' : '실시간 연결 대기 중';
+    if (!live && data) refreshRoster();
+  }));
+  unsubs.push(onValue(roomRef, snap => showRoom(snap.val()), denyAccess));
 
   function sortedStudents() {
     return Object.entries(data?.students || {}).map(([uid, v]) => ({ uid, ...v })).sort((a, b) => {
@@ -213,6 +335,10 @@ function roomView(user, code) {
     empty.classList.toggle('hidden', list.length > 0);
     split.classList.toggle('hidden', list.length === 0);
 
+    const query = key(search.value);
+    handFilter.textContent = onlyHands ? '질문한 학생만 보기 해제' : '질문한 학생만';
+    clearFilter.classList.toggle('hidden', !query && !onlyHands);
+    let shown = 0;
     const seen = new Set();
     for (const s of list) {
       seen.add(s.uid);
@@ -233,16 +359,21 @@ function roomView(user, code) {
       c.time.classList.toggle('typing', !!typing);
       c.q.textContent = s.hand ? (s.question || '질문이 있어요') : '';
       c.q.classList.toggle('hidden', !s.hand);
-      const content = s.content || '';
+      const content = s.content || '(아직 비어 있어요)';
       if (c.pre.textContent !== content) {
-        c.pre.textContent = content || '(아직 비어 있어요)';
+        c.pre.textContent = content;
         // 마지막으로 쓴 부분이 보이도록 아래쪽을 보여 줌
         requestAnimationFrame(() => { c.pre.scrollTop = c.pre.scrollHeight; });
       }
       c.el.classList.toggle('hand', !!s.hand);
       c.el.classList.toggle('sel', selected === s.uid);
-      c.el.classList.toggle('hidden', onlyHands && !s.hand);
+      const visible = (!onlyHands || s.hand) && (!query || key(s.name).includes(query));
+      if (visible) shown++;
+      c.el.classList.toggle('hidden', !visible);
     }
+    found.textContent = (query || onlyHands) ? (shown + '명 표시 / 전체 ' + list.length + '명') : '';
+    // A detail pane normally hides the grid on mobile. Keep matches accessible.
+    grid.style.display = revealList ? 'grid' : '';
     const want = list.map((s) => cards.get(s.uid).el);
     if (want.some((el, i) => grid.children[i] !== el)) grid.append(...want); // 순서가 바뀔 때만 다시 배치
     for (const [uid, c] of cards) if (!seen.has(uid)) { c.el.remove(); cards.delete(uid); }
@@ -251,8 +382,8 @@ function roomView(user, code) {
   }
 
   /* ---- 학생 상세 ---- */
-  let D = null;
   function select(uid) {
+    revealList = false;
     selected = uid;
     const replyText = h('textarea', { rows: 3, maxlength: 2000, placeholder: '학생에게 보낼 말 (예: 12번째 줄 괄호를 닫아 보세요)' });
     const replyCode = h('textarea', { class: 'code', rows: 8, maxlength: 20000, spellcheck: 'false', placeholder: '고친 코드나 예시 (선택)' });
