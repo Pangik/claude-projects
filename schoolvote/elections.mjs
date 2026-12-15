@@ -16,9 +16,9 @@ export function titleFor(kind,area,office='head'){
   return areaName(area,true)+(areaName(area,true).endsWith('도')?'지사':'장')+' 선거';
 }
 const profiles=[
-  ['김민준','생활미래당','생활의 기본을 튼튼하게','1976-05-16',1,0,0],
-  ['이서윤','내일경제당','배움에서 일자리까지','1979-09-12',0,2,2],
-  ['박지호','푸른동행당','가까운 곳부터 시작하는 녹색 전환','1981-02-04',2,1,1]
+  ['김민준','생활미래당','생활의 기본을 튼튼하게','1976-05-16',1,0,1],
+  ['이서윤','내일경제당','배움에서 일자리까지','1979-09-12',0,2,3],
+  ['박지호','푸른동행당','가까운 곳부터 시작하는 녹색 전환','1981-02-04',2,1,2]
 ];
 const program={
   president:[
@@ -57,11 +57,12 @@ export function partyName(s,id) {
   return s.partyLabels?.find(p=>p.id===id)?.name || id;
 }
 export const policyNames=['공공 지원 중심','혼합형','시장 자율 중심'];
-export const ideologyNames=['진보','중도','보수'];
+export const ideologyNames=['진보','중도진보','중도','중도보수','보수'];
+export const IDEOLOGY_MID=2;
 export function canChangePlatform(s) {
   return !s.count && (s.room ? s.phase==='proposals' : !(s.vote||s.pledgeVote||s.partyVote));
 }
 export function candidateSettings(s,c){
-  return {name:c.name,party:c.party?partyName(s,c.party):'',policy:c.policy??1,ideology:c.ideology??1,openSlot:!!c.openSlot};
+  return {name:c.name,party:c.party?partyName(s,c.party):'',policy:c.policy??1,ideology:c.ideology??2,openSlot:!!c.openSlot};
 }
 export const voteKinds=s=>s.settings.kind==='assembly'?[['candidate','지역구 후보'],['party','정당 투표'],['pledge','공약 투표']]:[['candidate','후보 투표'],['pledge','공약 투표']];

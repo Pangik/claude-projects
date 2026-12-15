@@ -153,3 +153,21 @@ fieldset{padding:0;border:0;margin:0;min-width:0}.avatar-choices{display:flex;ga
   .page{width:100%;margin:0}
   .report{border:0;box-shadow:none;padding:0}
 }
+/* AI 시민 선택 경로 */
+.decision-table,.citizen-table,.sizes-table,.decision-results{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}
+.decision-table th,.decision-table td,.citizen-table th,.citizen-table td,.sizes-table th,.sizes-table td,.decision-results th,.decision-results td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+.decision-table th:first-child,.citizen-table th:first-child,.sizes-table th:first-child,.decision-results th:first-child{text-align:left;white-space:normal}
+.decision-table thead th,.citizen-table thead th,.sizes-table thead th,.decision-results thead th{color:var(--muted);font-weight:600;font-size:13px}
+.decision-table th small{display:block;color:var(--muted);font-weight:450;font-size:12px}
+.citizen-table tr.chosen{background:var(--pale)}
+.citizen-table .pick{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:99px;background:var(--violet);color:#fff;font-size:12px}
+.citizen-panel{margin-top:22px}
+.citizen-profile{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:14px 0 6px}
+.citizen-profile div{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:#fff}
+.citizen-profile small{display:block;color:var(--muted);font-size:12px}
+.sizes-table input{width:130px;padding:5px 8px;border:1px solid var(--line);border-radius:8px;text-align:right}
+.sizes-table tfoot th,.sizes-table tfoot td{font-weight:700}
+#sizes-sum.over{color:#c0392b}
+.decision-results small{color:var(--muted)}
+.field-note{display:block;color:var(--muted);font-size:12px;font-weight:450;margin-top:4px}
+.decision-table th:first-child{min-width:140px}.decision-table td{min-width:56px}

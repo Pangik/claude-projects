@@ -1,6 +1,6 @@
 import {areas,scopeKey,areaName,kinds,validArea,voteKinds,partyName,candidateSettings,ownCandidate,partiesOf,titleFor} from './elections.mjs';
 import {scopeBar,regionalTable} from './geography.mjs';
-import {initialState,forecast,weightsFor,setWeight,requirements,allPledges,countView,newPlan,implement,clamp,elapsedMs,COUNT_MS} from './model.mjs';
+import {sampleCitizen,initialState,forecast,weightsFor,setWeight,requirements,allPledges,countView,newPlan,implement,clamp,elapsedMs,COUNT_MS} from './model.mjs';
 import {act,completeCount,settingsFrom,integer} from './actions.mjs';
 import {navs,e,fmt,pct,home,header,pledges,live,admin} from './views.mjs';
 import {learnPage,planPage,planTargets,mmpDefaults,mmpResult,drawPoll} from './activities.mjs';
@@ -8,8 +8,9 @@ import {makeDialog} from './dialogs.mjs';
 import {teacherPage,previewRows,draftChanges,recordsCsv} from './teacher.mjs';
 import {exampleParties} from './seats.mjs';
 import * as cloud from './cloud.mjs';
+import {POPULATION_2026} from './data.mjs';
 const $=selector=>document.querySelector(selector), main=$('#main'),dialog=$('#dialog');
-const PREFIX='schoolvote.korea.v4.',AUTH=PREFIX+'class',SCOPE=PREFIX+'scope';
+const PREFIX='schoolvote.korea.v5.',AUTH=PREFIX+'class',SCOPE=PREFIX+'scope';
 function read(k,def=null){try{return JSON.parse(localStorage.getItem(k))??def}catch{return def}}
 function write(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{toast('이 기기의 저장 공간이 부족합니다. 변경 사항은 현재 화면에만 유지됩니다.')}}
 let scope=read(SCOPE,{kind:'president',region:'seoul',office:'head',focus:'all'});
@@ -214,6 +215,10 @@ async function onClick(a,id){
   if(a==='close'){close();return}
   if(a==='filter'){ui.field=id;render();return}
   if(a==='concept'){ui.concept=id;render();syncNoteFromCloud();return}
+  if(a==='citizenDraw'){ui.citizen=sampleCitizen(s);if(!ui.citizen)toast('가상 유권자가 없습니다.');render();return}
+  if(a==='citizenOpen'){ui.concept='citizens';ui.citizen=sampleCitizen(s);go('learn');syncNoteFromCloud();return}
+  if(a==='popPreset'){await perform('population',{preset:id});ui.voterDraft=null;render();toast(id==='population'?'우리나라 주민등록인구로 설정했습니다.':'실제 선거인 수로 설정했습니다.');return}
+  if(a==='sizesFill'){ui.sizesOpen=true;document.querySelectorAll('[data-size]').forEach(el=>{el.value=POPULATION_2026[areas[Number(el.dataset.size)][0]]});updateSizesSum();return}
   if(a==='quiz'){ui.quiz=id;render();return}
   if(a==='liveKind'){ui.liveKind=id;render();return}
   if(a==='voteKind'){ui.voteKind=id;paintDialog();return}
@@ -306,6 +311,12 @@ async function handleForm(f){
     await perform('electorate',{region:draft.region,previous:draft.initial,changes});
     ui.voterDraft=null;render();toast('가상 유권자 구성을 저장했습니다.');return;
   }
+  if(f.id==='f-sizes'){
+    const sizes=[...f.querySelectorAll('[data-size]')].sort((x,y)=>x.dataset.size-y.dataset.size).map(el=>el.value);
+    ui.sizesOpen=true;
+    const total=sizes.reduce((n,v)=>n+(Number(v)||0),0);if(total>51064455){toast('시·도 인원 합계가 우리나라 주민등록인구(51,064,455명)를 넘습니다.');return}
+    await perform('population',{preset:'custom',sizes});ui.voterDraft=null;render();toast('시·도별 인원을 저장했습니다.');return;
+  }
   if(f.id==='f-turnout'){
     await perform('turnout',{mode:a.mode,rate:a.rate,basis:a.basis});render();toast('실제 통계 반영 설정을 저장했습니다.');return;
   }
@@ -364,6 +375,7 @@ document.addEventListener('input',ev=>{
     p[field]=field==='name'?el.value:Math.max(0,Number(el.value)||0);$('#mmp-result').innerHTML=mmpResult(ui.mmp);return;
   }
   if(el.id==='mmp-others'){ui.mmp.others=Math.max(0,Number(el.value)||0);$('#mmp-result').innerHTML=mmpResult(ui.mmp);return}
+  if(el.hasAttribute('data-size')){updateSizesSum();return}
   if(el.hasAttribute('data-mix')||el.id==='voter-population'){
     if(!ui.voterDraft||!el.validity.valid||el.value==='')return;
     const {values}=ui.voterDraft;
@@ -403,7 +415,7 @@ document.addEventListener('change',ev=>{
     const c=s.candidates.find(c=>c.id===el.value);el.form.elements.party.value=c?.party?partyName(s,c.party):'';
     if(c){
       const fields=el.form.elements;
-      fields.policy.value=c.policy??1;fields.ideology.value=c.ideology??1;
+      fields.policy.value=c.policy??1;fields.ideology.value=c.ideology??2;
       if(!fields.name.value&&!/^모의 후보 [0-9]+$/.test(c.name))fields.name.value=c.name;
       if(!fields.slogan.value)fields.slogan.value=c.slogan||'';
     }
@@ -452,3 +464,5 @@ setInterval(()=>{
     else if(page==='live'&&!dialog.open&&document.activeElement?.id!=='speed')render();
   }
 },400);
+
+function updateSizesSum(){const out=document.querySelector('#sizes-sum');if(!out)return;const sum=[...document.querySelectorAll('[data-size]')].reduce((n,el)=>n+(Math.max(0,Math.floor(Number(el.value)))||0),0);out.textContent=fmt(sum)+(sum>51064455?' (인구 초과)':'');out.classList.toggle('over',sum>51064455)}

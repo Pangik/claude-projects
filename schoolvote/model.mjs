@@ -1,10 +1,12 @@
 import {sampleCounts,mixCounts,countedPrefix,binomial} from './sampling.mjs';
-import {ELECTORS_2026,TURNOUT_2026,TURNOUT_PRESIDENT_2025} from './data.mjs';
+import {ELECTORS_2026,TURNOUT_2026,TURNOUT_PRESIDENT_2025,POPULATION_2026,POPULATION_TOTAL} from './data.mjs';
 import {areas,validArea,kinds,titleFor,makeCandidates,partiesOf} from './elections.mjs';
 export const groups = [
-  { id: 'food', name: '생활·복지', icon: 'heart', color: '#a48ae9', tint: '#f1ebfc' },
-  { id: 'study', name: '경제·일자리', icon: 'briefcase', color: '#a8d777', tint: '#eef6e5' },
-  { id: 'event', name: '환경·교통', icon: 'leaf', color: '#7dbce2', tint: '#e8f3fa' }
+  { id: 'food', name: '생활·복지', icon: 'heart', color: '#a48ae9', tint: '#f1ebfc', deep:'#8562bf' },
+  { id: 'study', name: '경제·일자리', icon: 'briefcase', color: '#a8d777', tint: '#eef6e5', deep:'#68964a' },
+  { id: 'event', name: '환경·교통', icon: 'leaf', color: '#7dbce2', tint: '#e8f3fa', deep:'#578eaf' },
+  { id: 'rules', name: '교육·문화', icon: 'flag', color: '#d9add3', tint: '#f8edf6', deep:'#9a5d90' },
+  { id: 'facility', name: '지역 인프라', icon: 'school', color: '#8bc8bc', tint: '#e8f5f0', deep:'#3f8478' }
 ];
 export const colors = [
   { ink: '#8968de', tint: '#eee8fb', deep: '#6545aa' },
@@ -25,14 +27,12 @@ export function initialState(kind='president',area='seoul',office='head') {
   if(!Object.hasOwn(kinds,kind))kind='president';
   const region=kind==='president'?'all':validArea(area)?area:'seoul';
   return {version:3,settings:{title:titleFor(kind,region,office),kind,region,office,type:kinds[kind],voters:kind==='president'?1600:500,budget:400,weeks:kind==='president'?60:48},
-    weights:[45,35,20],areaWeights:{},vote:null,partyVote:null,pledgeVote:null,voteRegion:null,community:[],count:null,plan:null,nextNo:4,
+    weights:[...defaultIssues],areaWeights:{},vote:null,partyVote:null,pledgeVote:null,voteRegion:null,community:[],count:null,plan:null,nextNo:4,
     candidates:makeCandidates(kind,region,office),phase:'practice'};
 }
-export const fields = [...groups.slice(0,1),{...groups[1],name:'경제·일자리'},groups[2],
-  {id:'rules',name:'교육·문화',icon:'flag',color:'#d9add3',tint:'#f8edf6'},
-  {id:'facility',name:'지역 인프라',icon:'school',color:'#8bc8bc',tint:'#e8f5f0'}];
-const affinity = [[1,0,0,.6,.45],[0,1,0,.2,.85],[0,0,1,.5,.15]];
-const affinityFor = (g,field) => affinity[g][fields.findIndex(f=>f.id===field)]||0;
+export const fields = groups;
+// 관심 분야와 공약 분야가 같을 때만 '관심 일치'로 봅니다.
+const affinityFor = (g,field) => groups[g]?.id===field?1:0;
 export const allPledges = s => [...s.community.map(p=>({p,c:null})),...s.candidates.flatMap(c=>c.pledges.map(p=>({p,c})))];
 export function largestRemainder(values, total) {
   const sum = tally(values, x=>x);
@@ -65,35 +65,41 @@ export function requirements(pledges) {
 export function fitRatio(need,budget,weeks) {
   return Math.min(1,budget/Math.max(1,need.cost),weeks/Math.max(1,need.weeks));
 }
-export function groupPreferences(s) {
-  return groups.map((g,gi)=>{
-    const scores=s.candidates.map(c=>{
-      const n=tally(c.pledges,p=>affinityFor(gi,p.group)*(1+Math.min(.3,(p.likes+p.comments.length*2)/200)));
-      const fit=fitRatio(requirements(c.pledges),s.settings.budget,s.settings.weeks);
-      return (0.45+2.8*Math.log2(1+n))*fit;
-    });
-    const total=tally(scores,v=>v);
-    return scores.map(v=>total ? v/total : 1/s.candidates.length);
-  });
-}
-const defaultMix=[30,40,30];
+// ---- 가상 유권자(AI 시민) 분포: 모두 수업용 기본값이며 실제 여론조사 결과가 아닙니다 ----
+export const defaultIssues=[30,25,20,15,10];
+const defaultPolicy=[30,40,30];
+const defaultIdeology=[15,20,30,20,15];
+const defaultDecision=[35,30,20,15];
+export const decisionTypes=[
+  {id:'policy',name:'공약·정책 중심',short:'공약형',theory:'합리적 선택 모형(쟁점 투표)',desc:'자기 관심 분야의 공약이 있는지, 예산·기간 안에서 실현 가능한지를 가장 중요하게 봅니다.'},
+  {id:'party',name:'정당·이념 중심',short:'이념형',theory:'사회심리학적 모형(정당 일체감)',desc:'후보가 공약보다 자신과 정치 성향·정책 기조가 가까운지를 가장 중요하게 봅니다.'},
+  {id:'image',name:'후보 호감·여론 중심',short:'호감형',theory:'후보자 요인·여론 반응',desc:'다른 시민의 공감과 응원 댓글이 많은, 인기 있는 후보와 공약에 끌립니다.'},
+  {id:'swing',name:'부동층(여러 기준 고루)',short:'부동층',theory:'지지 정당이 뚜렷하지 않은 유권자',desc:'한 가지 기준에 치우치지 않고 모든 기준을 같은 비중으로 따집니다.'}
+];
+// 판단 경로별 기준 가중치: 관심 일치, 실현 가능성, 정책 기조, 정치 성향, 호감·여론
+export const criteria=[['interest','관심 분야 일치'],['feasible','실현 가능성'],['policy','정책 기조 일치'],['ideology','정치 성향 근접'],['popular','호감·여론']];
+export const decisionWeights={policy:[.45,.25,.2,.1,0],party:[.1,0,.2,.6,.1],image:[.15,.15,0,.15,.55],swing:[.2,.2,.2,.2,.2]};
+export const CHOICE_SPREAD=.12;
 export function electorateSettings(s,region='all'){
   const local=s.settings.kind==='president' && region!=='all';
   const override=local?s.electorate?.regions?.[region]:null;
   return {
     issues:(local && s.areaWeights?.[region]) || s.weights,
-    policy:override?.policy || s.electorate?.policy || defaultMix,
-    ideology:override?.ideology || s.electorate?.ideology || defaultMix
+    policy:override?.policy || s.electorate?.policy || defaultPolicy,
+    ideology:override?.ideology || s.electorate?.ideology || defaultIdeology,
+    decision:override?.decision || s.electorate?.decision || defaultDecision
   };
 }
 export function districts(s){
   const national=s.settings.kind==='president';
   const ids=national?areas.map(a=>a[0]):[s.settings.region];
-  const basis=s.electorate?.basis==='equal'?ids.map(()=>1):ids.map(id=>ELECTORS_2026[id]||1);
-  const sizes=largestRemainder((national && s.electorate?.sizes) || basis,s.settings.voters);
+  const b=s.electorate?.basis;
+  const basis=b==='equal'?ids.map(()=>1):b==='population'?ids.map(id=>POPULATION_2026[id]||1):ids.map(id=>ELECTORS_2026[id]||1);
+  const custom=national&&b==='custom'&&s.electorate?.sizes?.length===ids.length&&tally(s.electorate.sizes,n=>n)===s.settings.voters;
+  const sizes=custom?[...s.electorate.sizes]:largestRemainder((national && s.electorate?.sizes) || basis,s.settings.voters);
   return ids.map((id,i)=>{
     const mix=electorateSettings(s,id);
-    return {id,n:sizes[i],turnout:turnoutFor(s,id),weights:mix.issues,policy:mix.policy,ideology:mix.ideology};
+    return {id,n:sizes[i],turnout:turnoutFor(s,id),weights:mix.issues,policy:mix.policy,ideology:mix.ideology,decision:mix.decision};
   });
 }
 // 투표율: all=가상 유권자 전원 투표, real=2026 지방선거 시·도별 실제 투표율, custom=교사가 정한 전국 일괄 투표율
@@ -109,16 +115,15 @@ export function applyElectorate(s,region,changes){
   const regional=s.settings.kind==='president' && region!=='all';
   s.electorate??={};
   if(Object.hasOwn(changes,'population')){
-    const d=districts(s),remaining=d.filter(x=>x.id!==region);
-    const rest=largestRemainder(remaining.map(x=>x.n),s.settings.voters-changes.population);
-    let i=0;
-    s.electorate.sizes=d.map(x=>x.id===region?changes.population:rest[i++]);
+    // 시·도 인원은 서로 독립적으로 정하고, 전국 인원은 그 합계가 됩니다.
+    const sizes=districts(s).map(x=>x.id===region?changes.population:x.n);
+    s.electorate.basis='custom';s.electorate.sizes=sizes;s.settings.voters=tally(sizes,n=>n);
   }
   if(changes.issues){
     if(regional){s.areaWeights??={};s.areaWeights[region]=[...changes.issues]}
     else{s.weights=[...changes.issues];s.areaWeights={}}
   }
-  for(const dim of ['policy','ideology']){
+  for(const dim of ['policy','ideology','decision']){
     if(!changes[dim])continue;
     if(regional){
       s.electorate.regions??={};
@@ -137,26 +142,56 @@ export function weightsFor(s,area){
   return largestRemainder(groups.map((g,i)=>tally(d,x=>x.n*x.weights[i])),100);
 }
 export const regionPopulation=(s,area)=>!area||area==='all'?s.settings.voters:districts(s).find(x=>x.id===area)?.n||0;
-export const preferenceMultipliers={policy:[1.5,1,0.75],ideology:[1.3,1,0.85]};
-function profileTable(s){
-  return groupPreferences(s).map(issueScores=>
-    [0,1,2].map(policy=>[0,1,2].map(ideology=>{
-      const scores=s.candidates.map((c,i)=>issueScores[i]
-        *preferenceMultipliers.policy[Math.abs(policy-(c.policy??1))]
-        *preferenceMultipliers.ideology[Math.abs(ideology-(c.ideology??1))]);
-      const sum=tally(scores,n=>n);
-      return scores.map(n=>n/sum);
-    }))
-  );
+// ---- AI 시민의 선택 경로 ----
+// 1) 시민 한 명은 [관심 분야 × 정책 기조 × 정치 성향 × 판단 경로] 조합 하나에 속합니다.
+// 2) 각 후보(또는 공약)를 다섯 기준으로 0~1점 평가하고, 판단 경로별 가중치로 합산합니다.
+// 3) 점수가 높을수록 고를 확률이 커지도록(소프트맥스) 바꾼 뒤 확률에 따라 한 표를 뽑습니다.
+const popularity=ps=>tally(ps,p=>(p.likes||0)+2*(p.comments?.length||0));
+function manifestoRatio(ps){return ps.length?tally(ps,p=>manifestoScore(p).score)/(ps.length*4):0}
+export function candidateFeatures(s){
+  const pop=s.candidates.map(c=>popularity(c.pledges)),maxPop=Math.max(0,...pop);
+  return s.candidates.map((c,i)=>({
+    fieldCount:groups.map(g=>c.pledges.filter(p=>p.group===g.id).length),
+    feasible:c.pledges.length?fitRatio(requirements(c.pledges),s.settings.budget,s.settings.weeks)*(.5+.5*manifestoRatio(c.pledges)):0,
+    policy:c.policy??1,ideology:c.ideology??2,popular:maxPop?pop[i]/maxPop:.5
+  }));
+}
+function pledgeFeatures(s){
+  const list=allPledges(s),pop=list.map(({p})=>popularity([p])),maxPop=Math.max(0,...pop);
+  return list.map(({p,c},i)=>({id:p.id,group:p.group,
+    feasible:Math.min(1,s.settings.budget/Math.max(1,p.cost),s.settings.weeks/Math.max(1,p.weeks))*(.5+.5*manifestoScore(p).score/4),
+    policy:c?c.policy??1:null,ideology:c?c.ideology??2:null,popular:maxPop?pop[i]/maxPop:.5}));
+}
+// 한 시민(관심 i, 정책 p, 성향 k)이 한 대상을 보는 다섯 기준 점수
+export function criterionScores(f,i,p,k){
+  const interest=f.fieldCount?1-Math.pow(.5,f.fieldCount[i]):(f.group===groups[i].id?1:0);
+  return [interest,f.feasible,f.policy==null?.5:1-Math.abs(p-f.policy)/2,f.ideology==null?.5:1-Math.abs(k-f.ideology)/4,f.popular];
+}
+export function choiceChances(scores){
+  const top=Math.max(...scores),ex=scores.map(v=>Math.exp((v-top)/CHOICE_SPREAD)),sum=tally(ex,n=>n);
+  return ex.map(n=>n/sum);
+}
+function profileTable(features){
+  return groups.map((g,i)=>[0,1,2].map(p=>[0,1,2,3,4].map(k=>decisionTypes.map(t=>{
+    const w=decisionWeights[t.id];
+    return choiceChances(features.map(f=>criterionScores(f,i,p,k).reduce((sum,x,j)=>sum+x*w[j],0)));
+  }))));
+}
+// 한 지역 시민을 조합별 인원으로 나누어 cb(조합, 인원)를 부릅니다.
+function eachSegment(d,n,random,cb){
+  mixCounts(n,d.weights,random).forEach((a,i)=>mixCounts(a,d.policy,random).forEach((b,p)=>
+    mixCounts(b,d.ideology,random).forEach((c,k)=>mixCounts(c,d.decision,random).forEach((m,t)=>{if(m)cb(i,p,k,t,m)}))));
 }
 export function forecast(s,area='all') {
-  const profiles=profileTable(s),expected=s.candidates.map(()=>0);
+  const expected=s.candidates.map(()=>0);
+  if(!s.candidates.length)return expected;
+  const profiles=profileTable(candidateFeatures(s));
   for(const d of districts(s)){
     if(area!=='all'&&d.id!==area)continue;
-    d.weights.forEach((issue,t)=>d.policy.forEach((policy,p)=>d.ideology.forEach((ideology,k)=>{
-      const n=d.n*(d.turnout/100)*issue*policy*ideology/1e6;
-      profiles[t][p][k].forEach((chance,i)=>{expected[i]+=n*chance});
-    })));
+    d.weights.forEach((a,i)=>d.policy.forEach((b,p)=>d.ideology.forEach((c,k)=>d.decision.forEach((m,t)=>{
+      const n=d.n*(d.turnout/100)*a*b*c*m/1e8;
+      profiles[i][p][k][t].forEach((chance,j)=>{expected[j]+=n*chance});
+    }))));
   }
   if(s.vote&&!s.room&&(area==='all'||s.voteRegion===area)){
     const i=s.candidates.findIndex(c=>c.id===s.vote);if(i>=0)expected[i]++;
@@ -167,9 +202,10 @@ export function displayForecast(s,area=s.focus||'all'){
   return s.count?.forecasts?.[area] || (area==='all' && s.frozenForecast) || forecast(s,area);
 }
 export function virtualTally(s,random=Math.random){
-  const ids=s.settings.kind==='assembly'?partiesOf(s):[],candidates=s.candidates;
-  if(!candidates.length&&!ids.length)return [];
-  const profiles=profileTable(s),partyIndex=new Map(ids.map((id,i)=>[id,i]));
+  const ids=s.settings.kind==='assembly'?partiesOf(s):[],candidates=s.candidates,pledges=pledgeFeatures(s);
+  if(!candidates.length&&!ids.length&&!pledges.length)return [];
+  const profiles=candidates.length?profileTable(candidateFeatures(s)):null,pledgeProfiles=pledges.length?profileTable(pledges):null;
+  const partyIndex=new Map(ids.map((id,i)=>[id,i]));
   const affiliations=candidates.map(c=>partyIndex.get(c.party)),represented=new Set(affiliations.filter(i=>i!==undefined));
   function partyWeights(chances){
     const weights=ids.map(()=>0);
@@ -177,19 +213,35 @@ export function virtualTally(s,random=Math.random){
     const average=represented.size?tally(weights,n=>n)/represented.size:1;
     return weights.map((p,i)=>represented.has(i)?p:average);
   }
-  const partyProfiles=ids.length?profiles.map(byIssue=>byIssue.map(byPolicy=>byPolicy.map(partyWeights))):null;
   return districts(s).map(d=>{
-    const totals=candidates.map(()=>0),partyTotals=ids.map(()=>0);
+    const totals=candidates.map(()=>0),partyTotals=ids.map(()=>0),pledgeTotals=pledges.map(()=>0),byType=decisionTypes.map(()=>candidates.map(()=>0));
     const voters=d.turnout>=100?d.n:binomial(d.n,d.turnout/100,random);
-    mixCounts(voters,d.weights,random).forEach((n,i)=>mixCounts(n,d.policy,random).forEach((m,p)=>
-      mixCounts(m,d.ideology,random).forEach((k,t)=>{
-        if(!k)return;
-        sampleCounts(k,profiles[i][p][t],random).forEach((v,j)=>{totals[j]+=v});
-        if(partyProfiles)sampleCounts(k,partyProfiles[i][p][t],random).forEach((v,j)=>{partyTotals[j]+=v});
-      })
-    ));
-    return {id:d.id,n:voters,electors:d.n,totals,partyTotals};
+    eachSegment(d,voters,random,(i,p,k,t,m)=>{
+      if(profiles){
+        sampleCounts(m,profiles[i][p][k][t],random).forEach((v,j)=>{totals[j]+=v;byType[t][j]+=v});
+        if(ids.length)sampleCounts(m,partyWeights(profiles[i][p][k][t]),random).forEach((v,j)=>{partyTotals[j]+=v});
+      }else if(ids.length)sampleCounts(m,ids.map(()=>1),random).forEach((v,j)=>{partyTotals[j]+=v});
+      if(pledgeProfiles)sampleCounts(m,pledgeProfiles[i][p][k][t],random).forEach((v,j)=>{pledgeTotals[j]+=v});
+    });
+    return {id:d.id,n:voters,electors:d.n,totals,partyTotals,pledgeIds:pledges.map(x=>x.id),pledgeTotals,byType};
   });
+}
+// 시민 한 명을 무작위로 뽑아 선택 과정을 단계별로 보여 주기 위한 함수
+export function sampleCitizen(s,random=Math.random){
+  const d=districts(s).filter(x=>x.n>0);if(!d.length)return null;
+  const pick=(ws)=>{let r=random()*tally(ws,n=>n);for(let i=0;i<ws.length;i++){r-=ws[i];if(r<0)return i}return ws.length-1};
+  const di=pick(d.map(x=>x.n)),dist=d[di];
+  const c={region:dist.id,turnout:dist.turnout,votes:random()*100<dist.turnout,interest:pick(dist.weights),policy:pick(dist.policy),ideology:pick(dist.ideology),decision:pick(dist.decision)};
+  const w=decisionWeights[decisionTypes[c.decision].id];
+  const rows=(features,names)=>{
+    const scored=features.map((f,j)=>{const parts=criterionScores(f,c.interest,c.policy,c.ideology);return {name:names[j],parts,score:parts.reduce((sum,x,q)=>sum+x*w[q],0)}});
+    const ch=choiceChances(scored.map(x=>x.score));scored.forEach((x,j)=>x.chance=ch[j]);
+    const pickIndex=pick(ch);return {rows:scored,choice:pickIndex};
+  };
+  c.weights=w;
+  if(s.candidates.length)c.candidates=rows(candidateFeatures(s),s.candidates.map(x=>x.name));
+  const pl=allPledges(s);if(pl.length)c.pledges=rows(pledgeFeatures(s),pl.map(({p})=>p.title));
+  return c;
 }
 export const countSize=count=>count.total??count.ballots.length+tally(count.virtual||[],d=>d.n);
 export function elapsedMs(count,now=Date.now()){
@@ -216,11 +268,12 @@ export function countView(s,now=Date.now()){
     }
   }
   virtual.forEach((d,i)=>{
-    const n=virtualDone[i],candidates=countedPrefix(d.totals,n),parties=countedPrefix(d.partyTotals,n);
+    const n=virtualDone[i],candidates=countedPrefix(d.totals,n),parties=countedPrefix(d.partyTotals,n),pledges=d.pledgeTotals?countedPrefix(d.pledgeTotals,n):[];
     for(const bucket of [sum,regions[d.id]]){
       bucket.done+=n;bucket.virtualN+=n;
       candidates.forEach((v,j)=>{const id=s.candidates[j].id;bucket.totals[id]+=v;bucket.candidateN+=v;bucket.virtualCandidates[id]=(bucket.virtualCandidates[id]||0)+v});
       parties.forEach((v,j)=>{const id=partyIds[j];bucket.partyTotals[id]+=v;bucket.partyN+=v;bucket.virtualParties[id]=(bucket.virtualParties[id]||0)+v});
+      pledges.forEach((v,j)=>{const id=d.pledgeIds[j];if(Object.hasOwn(bucket.pledgeTotals,id)){bucket.pledgeTotals[id]+=v;bucket.policyN+=v}});
     }
   });
   const best=Math.max(0,...Object.values(sum.totals));
@@ -270,3 +323,10 @@ export function manifestoScore(p){
   const items=[['목표',!!p.goal],['이행 방법',!!p.description],['이행 기간',!!p.weeks],['재원',!!p.funding]];
   return {items,score:items.filter(x=>x[1]).length};
 }
+
+// 판단 경로별 AI 시민 후보 득표(개표 완료 기준 전체 합계)
+export function votesByDecision(count){
+  const v=count?.virtual||[];if(!v.length||!v[0].byType)return null;
+  return decisionTypes.map((t,ti)=>v[0].byType[ti].map((_,j)=>tally(v,d=>d.byType[ti][j])));
+}
+export const NATIONAL_POPULATION=POPULATION_TOTAL;

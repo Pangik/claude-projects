@@ -8,7 +8,7 @@ const submit=(label,ico='check')=>`<button class="btn primary" type="submit">${i
 const foot=(label,ico)=>`<div class="modal-foot">${btn('취소','close','','btn')}${submit(label,ico)}</div>`;
 const err='<div class="form-error" id="form-error" role="alert" hidden></div>';
 const groupOptions=selected=>fields.map(g=>`<option value="${g.id}" ${g.id===selected?'selected':''}>${g.name}</option>`).join('');
-function positionFields(policy=1,ideology=1){
+function positionFields(policy=1,ideology=2){
   const options=(names,selected)=>names.map((name,i)=>`<option value="${i}" ${i===selected?'selected':''}>${name}</option>`).join('');
   return `<div class="two-cols"><label>대표 정책 기조<select name="policy">${options(policyNames,policy)}</select></label>
     <label>모의 정치 성향<select name="ideology">${options(ideologyNames,ideology)}</select></label></div>`;
@@ -66,7 +66,7 @@ export function makeDialog(type,s,ui,opts={}){
   }
   if(type==='detail'){
     const c=s.candidates.find(c=>c.id===id);if(!c)return head('후보를 찾을 수 없어요.');
-    return head(e(c.name)+' 후보의 공약')+`<div class="modal-body"><div class="candidate-summary" style="--tint:${colorOf(c).tint}">${avatar(c)}<div><small>기호 ${c.no}번 · ${e(c.grade||'모의 후보')} · ${e(partyName(s,c.party))}</small><h3>${e(c.slogan||c.name)}</h3><small>${policyNames[c.policy??1]} · ${ideologyNames[c.ideology??1]}</small><br><small>가상 후보 생년월일 ${e(c.born)}</small></div></div>${c.pledges.map((p,i)=>policyCard(p,c,i+1)).join('')}${mutable(s)?btn('이 후보에게 공약 제안','propose','plus','btn full',`data-id="${e(c.id)}"`):''}</div>`;
+    return head(e(c.name)+' 후보의 공약')+`<div class="modal-body"><div class="candidate-summary" style="--tint:${colorOf(c).tint}">${avatar(c)}<div><small>기호 ${c.no}번 · ${e(c.grade||'모의 후보')} · ${e(partyName(s,c.party))}</small><h3>${e(c.slogan||c.name)}</h3><small>${policyNames[c.policy??1]} · ${ideologyNames[c.ideology??2]}</small><br><small>가상 후보 생년월일 ${e(c.born)}</small></div></div>${c.pledges.map((p,i)=>policyCard(p,c,i+1)).join('')}${mutable(s)?btn('이 후보에게 공약 제안','propose','plus','btn full',`data-id="${e(c.id)}"`):''}</div>`;
   }
   if(type==='comments'){
     const pair=allPledges(s).find(({p})=>p.id===id);if(!pair)return head('공약을 찾을 수 없어요.');
@@ -125,5 +125,5 @@ export function makeDialog(type,s,ui,opts={}){
 function countModeField(mode){
   return `<label>수업 개표 방식<select name="countMode"><option value="students" ${mode!=='combined'?'selected':''}>학생표만 집계</option><option value="combined" ${mode==='combined'?'selected':''}>학생표와 모의 유권자 표 합산</option></select></label>`;
 }
-function votersField(n){return `<label>가상 유권자 수 (명)<input type="number" name="voters" min="0" step="1" required value="${n}"></label>`}
+function votersField(n){return `<label>가상 유권자 수 (명)<input type="number" name="voters" min="0" max="51064455" step="1" required value="${n}"><small class="field-note">최대 51,064,455명 (우리나라 주민등록인구, 2026년 11월 말)</small></label>`}
 function settingFields(v,shared){return `<label>선거 이름<input name="title" maxlength="48" required value="${e(v.title)}"></label><div class="two-cols"><label>선거 유형<input disabled value="${e(kinds[v.kind])}"></label>${votersField(v.voters)}</div>${shared?countModeField(v.countMode):''}<div class="two-cols"><label>전체 예산 (억 원)<input name="budget" type="number" min="1" max="10000" required value="${v.budget}"></label><label>계획 기간 (개월)<input name="weeks" type="number" min="1" max="60" required value="${v.weeks}"></label></div><p class="help">한도를 낮추면 이미 등록한 공약의 예산·기간 충족도가 달라질 수 있습니다.</p>`}

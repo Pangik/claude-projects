@@ -5,6 +5,7 @@ import {groups,requirements,allPledges,forecast,countView,largestRemainder,newPl
 import {sampleCounts} from './sampling.mjs';
 import {allocate,exampleParties} from './seats.mjs';
 import {legalSchedule} from './schedule.mjs';
+import {citizensTab} from './citizens.mjs';
 import {sources} from './data.mjs';
 import {e,fmt,pct,btn,tag,panelTitle,pageTitle,empty,colorOf} from './views.mjs';
 export function planTargets(s){
@@ -33,7 +34,7 @@ export function planPage(s,ui,plan,c) {
       <h3 class="subhead">공약별 이행률</h3>${c.pledges.map(p=>{const x=res.work.find(x=>x.id===p.id),val=Math.round(100*(x?.share||0));return `<div class="result-row"><div class="result-label"><span>${e(p.title)}</span><b>${plan.ids.includes(p.id)?val+'%':'미선택'}</b></div><div class="track"><i style="width:${val}%;background:var(--violet)"></i></div></div>`}).join('')}
       <details class="explain"><summary>지표 계산 기준</summary><p>만족도는 기본 35점에 관심사 충족도(45점)와 전체 공약 이행률(20점)을 더한 모형값입니다. 같은 분야의 추가 공약은 만족도 증가 폭이 작아집니다. 예산 소진율은 배정한 예산 중 집행한 비율입니다. 실현 가능성은 선택한 전체 계획을 예산과 기간으로 충당할 수 있는 비율입니다.</p></details>`:empty('chart','계획을 실행하면 결과가 나타나요','공약을 선택한 뒤 이행 시뮬레이션을 실행하세요.')}</section></div>`;
 }
-const conceptTabs=[['system','선거 제도와 정당'],['schedule','선거 일정과 원칙'],['opinion','여론과 참여'],['poll','여론조사 체험'],['institutions','국가 기관']];
+const conceptTabs=[['system','선거 제도와 정당'],['schedule','선거 일정과 원칙'],['opinion','여론과 참여'],['citizens','AI 시민의 선택'],['poll','여론조사 체험'],['institutions','국가 기관']];
 
 // ---- 비례대표 의석 계산기 ----
 export function mmpDefaults(s){
@@ -111,8 +112,10 @@ export function learnPage(s,ui){
     <p class="help">헌법 제41조 제1항(국회의원)과 제67조 제1항(대통령)은 보통·평등·직접·비밀선거를 규정합니다. 이 앱도 투표 내용은 교사에게 공개하지 않고 참여 여부만 기록합니다.</p></section></div>`;
   }else if(ctab==='opinion'){
     const t=s.turnout?.mode&&s.turnout.mode!=='all';
-    content=`<div class="analysis-grid"><section class="panel roomy">${panelTitle('users','여론과 선거 결과')}<p>여론은 공적 문제에 대한 사람들의 의견입니다. 지역별 가상 유권자 수와 관심사·정책 선호·정치 성향의 수업용 분포를 사용해 예상 득표율을 계산합니다.</p><details class="explain"><summary>모의 유권자는 어떻게 판단할까요?</summary><p>${preferenceExplanation}</p><p>${distanceExplanation}</p><p>지역별 지지율은 교사가 정한 가상 인원과 성향 분포에서 계산합니다.</p></details><div class="learning-callout"><small>비교 활동</small><strong>예측은 얼마나 달랐을까?</strong><span>가장 큰 차이가 난 후보를 찾고, 실제 투표자의 관심사가 모형과 어떻게 달랐을지 설명해 보세요.</span></div>${btn('득표율 비교표 보기','goto-live','chart','btn small')}</section>
+    content=`<div class="analysis-grid"><section class="panel roomy">${panelTitle('users','여론과 선거 결과')}<p>여론은 공적 문제에 대한 사람들의 의견입니다. 지역별 가상 유권자 수와 관심사·정책 선호·정치 성향의 수업용 분포를 사용해 예상 득표율을 계산합니다.</p><details class="explain"><summary>모의 유권자는 어떻게 판단할까요?</summary><p>${preferenceExplanation}</p><p>${distanceExplanation}</p><p>지역별 지지율은 교사가 정한 가상 인원과 성향 분포에서 계산합니다.</p>${btn('AI 시민의 선택 과정 자세히 보기','concept','','text-btn','data-id="citizens"')}</details><div class="learning-callout"><small>비교 활동</small><strong>예측은 얼마나 달랐을까?</strong><span>가장 큰 차이가 난 후보를 찾고, 실제 투표자의 관심사가 모형과 어떻게 달랐을지 설명해 보세요.</span></div>${btn('득표율 비교표 보기','goto-live','chart','btn small')}</section>
     <section class="panel roomy">${panelTitle('chart','투표 참여와 기권')}<p>투표율은 선거인 가운데 실제로 투표한 사람의 비율입니다. 2026년 6월 제9회 전국동시지방선거의 전국 투표율은 61.0%, 2025년 6월 제21대 대통령선거는 79.4%였습니다.</p><p>${t?'현재 이 선거는 투표율을 반영하고 있어, 투표하지 않은 가상 유권자는 기권으로 처리됩니다.':'현재 이 선거는 가상 유권자가 모두 투표한다고 가정합니다. 교사 관리 → 모의 유권자·투표율에서 실제 투표율을 반영할 수 있습니다.'}</p><div class="learning-callout"><small>탐구 질문</small><strong>지역별 투표율 차이는 결과를 바꿀까?</strong><span>투표율을 “전원 투표”와 “실제 투표율”로 바꿔 개표해 보고 후보별 득표율이 어떻게 달라지는지 비교해 보세요.</span></div></section></div>`;
+  }else if(ctab==='citizens'){
+    content=citizensTab(s,ui);
   }else if(ctab==='poll'){
     content=pollPanel(s,ui);
   }else{
@@ -120,7 +123,7 @@ export function learnPage(s,ui){
     content=`<div class="analysis-grid"><section class="panel roomy">${panelTitle('school','국가 예산과 권력 분립')}${[['국회','법률을 제정하고 정부가 제출한 예산안을 심의·확정합니다. 국정감사 등으로 행정부를 견제합니다.'],['정부','예산안을 편성해 국회에 제출하고, 확정된 예산에 따라 정책을 집행합니다.'],['법원·헌법재판소','법원은 구체적 사건에서 법을 해석·적용합니다. 헌법재판소는 위헌법률심판, 헌법소원 등 헌법재판을 담당합니다.']].map(([t,d])=>`<div class="concept-line"><b>${t}</b><span>${d}</span></div>`).join('')}</section><section class="panel roomy">${panelTitle('purse','공약이 예산이 되기까지')}<p>대통령은 행정부를 이끌고, 국회의원은 법률안과 예산안을 심의합니다. 지방자치단체장은 지방의회가 의결한 예산을 집행합니다. 같은 공약도 선출직의 권한에 따라 실현 경로가 달라집니다.</p><h3 class="subhead">우리나라에서 정부 예산안을 심의·확정하는 기관은?</h3><div class="chips">${['정부','국회','법원'].map(x=>btn(x,'quiz','','chip'+(q===x?' selected':''),`data-id="${x}"`)).join('')}</div>${q?`<p class="notice">${correct?'맞아요. 헌법 제54조에 따라 국회가 국가의 예산안을 심의·확정합니다.':'정부가 예산안을 편성한 뒤 국민의 대표 기관이 이를 심의·확정합니다. 다시 선택해 보세요.'}</p>`:''}</section></div>`;
   }
   if(ctab==='system')content+=`<section class="panel roomy system-note">${panelTitle('landmark','이 선거에서 선출하는 대표')}<p><b>${officeName(s.settings.kind,s.settings.office)}</b> · ${s.settings.kind==='president'?'전국을 하나의 선거구로 봅니다. 시·도별 1위 횟수가 아니라 전국 유효 후보표의 합계로 당선인을 결정합니다.':s.settings.kind==='assembly'?'선택 지역의 모의 지역구에서 한 명을 선출합니다. 유권자는 지역구 후보 한 표와 비례대표 정당 한 표를 따로 행사할 수 있습니다.':'선택한 시·도의 단체장 또는 모의 광역의원 지역구 대표 한 명을 선출합니다. 실제 지방선거에는 기초자치단체장, 기초의원, 교육감 선거 등도 있습니다.'}</p><small>공약 투표는 학생들이 정책 선호를 분석하기 위해 추가한 수업 활동입니다. <a href="${sources.law.url}" target="_blank" rel="noopener">공직선거법</a></small></section>`;
-  const questions={system:'한 명을 뽑는 선거와 여러 의석을 나누는 선거에서, 어떤 의견의 대표성이 달라졌나요? 봉쇄조항이 있을 때와 없을 때를 비교해 보세요.',schedule:'선거 일정의 각 단계(후보 등록, 선거운동, 여론조사 공표 금지, 사전투표)가 왜 필요한지 민주 선거의 원칙과 연결해 써 보세요.',opinion:'예측과 실제 득표율의 차이를 수치 하나 이상으로 설명하고, 그 이유를 써 보세요.',poll:'표본 크기에 따라 조사 결과가 어떻게 달라졌나요? 표본오차와 연결해 설명해 보세요.',institutions:'선택한 공약은 누가 제안하고, 어느 기관이 예산을 심의하며, 누가 집행해야 할까요?'};
+  const questions={system:'한 명을 뽑는 선거와 여러 의석을 나누는 선거에서, 어떤 의견의 대표성이 달라졌나요? 봉쇄조항이 있을 때와 없을 때를 비교해 보세요.',schedule:'선거 일정의 각 단계(후보 등록, 선거운동, 여론조사 공표 금지, 사전투표)가 왜 필요한지 민주 선거의 원칙과 연결해 써 보세요.',opinion:'예측과 실제 득표율의 차이를 수치 하나 이상으로 설명하고, 그 이유를 써 보세요.',citizens:'뽑아 본 AI 시민은 어떤 기준 때문에 그 후보를 골랐나요? 판단 경로가 달랐다면 선택이 어떻게 바뀌었을지, 실제 유권자와 비교해 써 보세요.',poll:'표본 크기에 따라 조사 결과가 어떻게 달라졌나요? 표본오차와 연결해 설명해 보세요.',institutions:'선택한 공약은 누가 제안하고, 어느 기관이 예산을 심의하며, 누가 집행해야 할까요?'};
   return pageTitle(s,'learn','고2 정치 · 모의 선거 결과를 가지고 선거 제도, 여론, 정당과 국가 기관을 탐구하세요.')+
     `<div class="concept-tabs">${conceptTabs.map(([k,n])=>btn(n,'concept','','chip'+(ctab===k?' selected':''),`data-id="${k}"`)).join('')}</div>${content}<section class="panel roomy reflection">${panelTitle('edit','나의 분석 기록')}<label for="reflection">${questions[ctab]}</label><textarea id="reflection" maxlength="2500" rows="3" placeholder="관찰한 결과와 나의 해석을 기록하세요.">${e(ui.reflection||'')}</textarea><small>${s.room&&!s.room.host?'자동 저장되며 선생님이 수업 기록으로 볼 수 있습니다.':'이 기기에 자동 저장됩니다.'}</small></section>`;
 }

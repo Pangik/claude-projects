@@ -21,3 +21,11 @@ export const sources={
   constitution:{label:'대한민국헌법(국가법령정보센터)',url:'https://www.law.go.kr/법령/대한민국헌법'},
   threshold:{label:'헌법재판소 2026. 1. 29. 2020헌마956 결정 보도(법률신문)',url:'https://www.lawtimes.co.kr/news/articleViewAmp.html?idxno=215465'}
 };
+// 주민등록인구(2026년 11월 말 기준), 행정안전부 주민등록 인구통계. 합계 51,064,455명
+export const POPULATION_2026={
+  seoul:9267084,busan:3224242,daegu:2344141,incheon:3072459,jngj:3151534,daejeon:1442945,ulsan:1085794,sejong:390734,
+  gyeonggi:13784340,gangwon:1506407,chungbuk:1602023,chungnam:2140872,jeonbuk:1713970,gyeongbuk:2488283,gyeongnam:3187820,jeju:661807
+};
+export const POPULATION_TOTAL=51064455;
+export const POPULATION_MONTH='2026년 11월 말';
+sources.population={label:'행정안전부 주민등록 인구통계',url:'https://jumin.mois.go.kr/statMonth.do'};

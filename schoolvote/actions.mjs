@@ -1,5 +1,7 @@
 import {kinds,validArea,rosterLimit,hasChoices,partiesOf,partyName,canChangePlatform,candidateSettings} from './elections.mjs';
-import {uid,fields,colors,fundingTypes,requirements,allPledges,virtualTally,countSize,countView,elapsedMs,COUNT_MS,forecast,districts,applyElectorate,electorateSettings,regionPopulation} from './model.mjs';
+import {POPULATION_2026,POPULATION_TOTAL,POPULATION_MONTH,ELECTORS_2026,ELECTORS_TOTAL} from './data.mjs';
+import {areas} from './elections.mjs';
+import {uid,fields,groups,colors,fundingTypes,requirements,allPledges,virtualTally,countSize,countView,elapsedMs,COUNT_MS,forecast,districts,applyElectorate,electorateSettings,regionPopulation} from './model.mjs';
 export class InputError extends Error {}
 export const ensure=(condition,message)=>{if(!condition) throw new InputError(message)};
 function str(value,n,label,optional=false) {
@@ -27,7 +29,7 @@ function partyFor(s,value){
 function baseCandidate(s){
   const no=s.nextNo;
   return {id:uid(),no,born:(1968+(no*7)%17)+'-06-'+String(1+(no%27)).padStart(2,'0'),
-    name:'모의 후보 '+no,party:'',grade:'',slogan:'',policy:1,ideology:1,color:(no-1)%colors.length,avatar:(no-1)%3,pledges:[]};
+    name:'모의 후보 '+no,party:'',grade:'',slogan:'',policy:1,ideology:2,color:(no-1)%colors.length,avatar:(no-1)%3,pledges:[]};
 }
 function bulkRoster(s,a){
   const currentParties=partiesOf(s),nc=integer(a.candidates,0,rosterLimit-s.candidates.length,'추가 후보 수');
@@ -61,7 +63,7 @@ function updateCandidate(s,a,ctx){
     else if(key==='openSlot'){
       ensure(ctx.host&&s.room&&!c.studentOwned&&typeof value==='boolean','학생이 맡은 후보는 출마 자리로 다시 지정할 수 없습니다.');
       next[key]=value;
-    }else next[key]=integer(value,0,2,'후보 성향');
+    }else next[key]=integer(value,0,key==='ideology'?4:2,'후보 성향');
     currentOrUnchanged(current[key],a.previous?.[key],next[key]);
     if(key!=='name'&&next[key]!==current[key])ensure(canChangePlatform(s),'소속과 성향은 투표 전에 설정할 수 있습니다.');
   }
@@ -78,10 +80,12 @@ function updateElectorate(s,a){
   for(const [key,value] of Object.entries(changes)){
     if(key==='population'){
       ensure(s.settings.kind==='president'&&validArea(region),'시·도를 선택해 배정 인원을 조정해 주세요.');
-      changes.population=integer(value,0,s.settings.voters,'지역 배정 인원');
+      changes.population=integer(value,0,POPULATION_TOTAL,'지역 배정 인원');
+      const others=districts(s).filter(x=>x.id!==region).reduce((n,x)=>n+x.n,0);
+      ensure(others+changes.population<=POPULATION_TOTAL,`전국 가상 유권자 합계는 우리나라 주민등록인구(${POPULATION_MONTH} ${POPULATION_TOTAL.toLocaleString('ko-KR')}명)를 넘을 수 없습니다.`);
     }else {
-      ensure(['issues','policy','ideology'].includes(key),'분포 항목을 확인해 주세요.');
-      ensure(Array.isArray(value)&&value.length===3&&value.every(n=>Number.isInteger(n)&&n>=0&&n<=100)&&value.reduce((a,b)=>a+b,0)===100,'각 분포의 합이 100%여야 합니다.');
+      ensure(['issues','policy','ideology','decision'].includes(key),'분포 항목을 확인해 주세요.');
+      ensure(Array.isArray(value)&&value.length===({issues:groups.length,policy:3,ideology:5,decision:4})[key]&&value.every(n=>Number.isInteger(n)&&n>=0&&n<=100)&&value.reduce((a,b)=>a+b,0)===100,'각 분포의 합이 100%여야 합니다.');
     }
     if(a.previous&&Object.hasOwn(a.previous,key))currentOrUnchanged(JSON.stringify(current[key]),JSON.stringify(a.previous[key]),JSON.stringify(changes[key]));
   }
@@ -97,7 +101,8 @@ export function settingsFrom(a) {
   const region=kind==='president'?'all':a.region;
   ensure(region==='all'||validArea(region),'지역을 선택해 주세요.');
   const voters=Number(a.voters);
-  ensure(a.voters!==''&&a.voters!=null&&Number.isSafeInteger(voters)&&voters>=0,'가상 유권자 수에는 정확히 계산할 수 있는 0 이상의 정수를 입력해 주세요.');
+  ensure(a.voters!==''&&a.voters!=null&&Number.isSafeInteger(voters)&&voters>=0,'가상 유권자 수에는 0 이상의 정수를 입력해 주세요.');
+  ensure(voters<=POPULATION_TOTAL,`가상 유권자 수는 우리나라 주민등록인구(${POPULATION_MONTH} ${POPULATION_TOTAL.toLocaleString('ko-KR')}명)를 넘을 수 없습니다.`);
   return {title:str(a.title,48,'선거 이름'),kind,region,office:a.office==='council'?'council':'head',type:kinds[kind],
     voters, countMode:a.countMode==='combined'?'combined':'students',budget:integer(a.budget,1,10000,'예산'),weeks:integer(a.weeks,1,60,'공약 계획 기간')};
 }
@@ -125,7 +130,7 @@ export function act(s,action,a,ctx={host:true,student:true}) {
   completeCount(s);
   const mutable=!s.count && (!ctx.shared || s.phase==='proposals');
   const canVote=!s.count && (!ctx.shared || s.phase==='voting');
-  if(['settings','weights','openVote','start','pause','speed','draw','reset','addParty','bulkRoster','renameParty','electorate','turnout'].includes(action))ensure(ctx.host,'수업을 개설한 선생님만 변경할 수 있습니다.');
+  if(['settings','weights','openVote','start','pause','speed','draw','reset','addParty','bulkRoster','renameParty','electorate','turnout','population'].includes(action))ensure(ctx.host,'수업을 개설한 선생님만 변경할 수 있습니다.');
   if(['settings','candidate','propose','editPledge','bulkRoster','addParty'].includes(action))ensure(mutable,'공약 제안 기간이 끝났습니다.');
   if(['bulkRoster','addParty','candidate'].includes(action))ensure(canChangePlatform(s),'명단은 투표를 시작하기 전에 구성해 주세요.');
   if(action==='editCandidate'||action==='editPledge'){
@@ -149,7 +154,24 @@ export function act(s,action,a,ctx={host:true,student:true}) {
     ensure(!s.count,'개표 시작 전까지 투표율 설정을 바꿀 수 있습니다.');
     ensure(['all','real','president','custom'].includes(a.mode),'투표율 방식을 선택해 주세요.');
     s.turnout={mode:a.mode,rate:a.mode==='custom'?integer(a.rate,1,100,'투표율'):null};
-    if(a.basis==='equal'||a.basis==='real'){s.electorate??={};if(s.electorate.basis!==a.basis){s.electorate.basis=a.basis;delete s.electorate.sizes}}
+    if(['equal','real','population'].includes(a.basis)){s.electorate??={};if(s.electorate.basis!==a.basis){s.electorate.basis=a.basis;delete s.electorate.sizes}}
+  }
+  else if(action==='population'){
+    ensure(!s.count,'개표 시작 전까지 유권자 수를 바꿀 수 있습니다.');
+    const national=s.settings.kind==='president';s.electorate??={};
+    if(a.preset==='population'||a.preset==='electors'){
+      const pop=a.preset==='population';
+      s.settings.voters=national?(pop?POPULATION_TOTAL:ELECTORS_TOTAL):((pop?POPULATION_2026:ELECTORS_2026)[s.settings.region]||0);
+      if(national){s.electorate.basis=pop?'population':'real';delete s.electorate.sizes}
+    }else if(a.preset==='custom'){
+      ensure(national,'시·도별 인원은 대통령 선거에서 설정합니다.');
+      ensure(Array.isArray(a.sizes)&&a.sizes.length===areas.length,'모든 시·도의 인원을 입력해 주세요.');
+      const sizes=a.sizes.map((v,i)=>integer(v,0,POPULATION_TOTAL,areas[i][1]+' 인원'));
+      const sum=sizes.reduce((x,y)=>x+y,0);
+      ensure(sum>0,'가상 유권자를 1명 이상 배정해 주세요.');
+      ensure(sum<=POPULATION_TOTAL,`시·도 인원의 합계(${sum.toLocaleString('ko-KR')}명)가 우리나라 주민등록인구(${POPULATION_MONTH} ${POPULATION_TOTAL.toLocaleString('ko-KR')}명)를 넘습니다.`);
+      s.electorate.basis='custom';s.electorate.sizes=sizes;s.settings.voters=sum;
+    }else throw new InputError('설정 방식을 선택해 주세요.');
   }
   else if(action==='renameParty'){
     const ids=partiesOf(s),label=str(a.name,25,'정당 이름');
@@ -161,7 +183,7 @@ export function act(s,action,a,ctx={host:true,student:true}) {
   }
   else if(action==='weights') {
     ensure(!s.count,'개표 시작 전까지 여론 설정을 바꿀 수 있습니다.');
-    ensure(Array.isArray(a.weights)&&a.weights.length===3&&a.weights.every(w=>Number.isInteger(w)&&w>=0&&w<=100)&&a.weights.reduce((v,w)=>v+w,0)===100,'관심사 비율의 합이 100%여야 합니다.');
+    ensure(Array.isArray(a.weights)&&a.weights.length===groups.length&&a.weights.every(w=>Number.isInteger(w)&&w>=0&&w<=100)&&a.weights.reduce((v,w)=>v+w,0)===100,'관심사 비율의 합이 100%여야 합니다.');
     if(s.settings.kind==='president'&&validArea(a.region))s.areaWeights[a.region]=[...a.weights];
     else{s.weights=[...a.weights];s.areaWeights={}}
   } else if(action==='candidate') {
@@ -172,7 +194,7 @@ export function act(s,action,a,ctx={host:true,student:true}) {
     const c=slot||baseCandidate(s),p=newPledge(a.pledge||{},s),need=requirements([...c.pledges,p]);
     ensure(need.cost<=s.settings.budget&&need.weeks<=s.settings.weeks,'전체 공약의 예산 또는 기간 한도를 확인해 주세요.');
     const fields={name:str(a.name,25,'후보 이름'),grade:str(a.grade,25,'모둠명',true),slogan:str(a.slogan,80,'슬로건',true),
-      policy:integer(a.policy??1,0,2,'정책 기조'),ideology:integer(a.ideology??1,0,2,'정치 성향'),avatar:integer(a.avatar??0,0,2,'아바타')};
+      policy:integer(a.policy??1,0,2,'정책 기조'),ideology:integer(a.ideology??2,0,4,'정치 성향'),avatar:integer(a.avatar??0,0,2,'아바타')};
     Object.assign(c,fields,{party:partyFor(s,a.party),openSlot:false});
     c.pledges.push(p);
     if(!slot){s.candidates.push(c);s.nextNo++}

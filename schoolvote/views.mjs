@@ -52,7 +52,7 @@ export function forecastPanel(s){
 export function interestPanel(s){
   const edit=admin(s)&&!s.count,w=weightsFor(s,s.focus);
   return `<section class="panel interest-panel">${panelTitle('sliders','유권자 관심사',btn(edit?'조정하기':'구성 보기','interests','sliders','quiet-btn'))}
-  <div class="interests">${groups.map((g,i)=>`<div class="interest-row"><span class="interest-symbol" style="background:${g.tint};color:${['#8562bf','#68964a','#578eaf'][i]}">${icon(g.icon,17)}</span><b>${g.name}</b><div class="track"><i style="width:${w[i]}%;background:${g.color}"></i></div><strong>${w[i]}<small>%</small></strong></div>`).join('')}</div></section>`;
+  <div class="interests">${groups.map((g,i)=>`<div class="interest-row"><span class="interest-symbol" style="background:${g.tint};color:${g.deep}">${icon(g.icon,17)}</span><b>${g.name}</b><div class="track"><i style="width:${w[i]}%;background:${g.color}"></i></div><strong>${w[i]}<small>%</small></strong></div>`).join('')}</div></section>`;
 }
 export const candidateActions=s=>btn('공약 비교표','compare','compare','btn small')+(canChangePlatform(s)&&!ownCandidate(s)?btn('후보 등록','candidate','plus','btn primary small'):'');
 export const headRow=(t,n,acts='')=>`<div class="section-head"><h2>${t} ${n===null?'':`<span class="number-pill">${n}</span>`}</h2><div class="actions">${acts}</div></div>`;
