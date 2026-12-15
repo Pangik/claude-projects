@@ -6,3 +6,4 @@
 - [실시간 코드 공유 보드](live-code-board/)
 - [실시간 토론 보드](debate-board/)
 - [SchoolVote · 대한민국 모의 선거](schoolvote/)
+- [월급날 서바이벌 · 경제 생활 시뮬레이션](payday/)
