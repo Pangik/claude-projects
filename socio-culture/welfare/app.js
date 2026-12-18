@@ -149,7 +149,7 @@ function studentView(ctx) {
   let timer = null;
   const saveNote = h('span', { class: 'muted small' });
   const save = () => { clearTimeout(timer); saveNote.textContent = '저장 중…'; timer = setTimeout(async () => { try { await ctx.save(`work/${ctx.uid}`, { ...W, result: summary(W.sel, budget()) }); saveNote.textContent = '자동 저장됨'; } catch { saveNote.textContent = '저장하지 못했어요'; } }, 600); };
-  const budget = () => Number(ctx.meta.budget) || 70;
+  const budget = () => Number(ctx.meta.budget) || 80;
   const area = h('div');
   const t = tabs(['🏘️ 마을 사람들', '🛠️ 제도 설계', '🧾 결과 보기', '⚖️ 내 생각', '📖 개념 정리'], (i) => { cur = i; draw(); });
   let cur = 0;
@@ -216,7 +216,7 @@ function conceptPanel() {
 function teacherView(ctx) {
   let works = {};
   let cur = 0;
-  const B = () => Number(ctx.meta.budget) || 70;
+  const B = () => Number(ctx.meta.budget) || 80;
   const statsBox = h('div', { class: 'stats' });
   const budgetSel = h('select', { style: 'width:auto', 'aria-label': '재원 크기', onchange: (e) => ctx.setMeta({ budget: Number(e.target.value) }) }, [50, 60, 70, 80, 100].map((n) => h('option', { value: n, text: `재원 ${n}` })));
   const area = h('div');
