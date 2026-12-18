@@ -8,12 +8,12 @@ export const app = {
   lead: '가상의 ‘새솔 마을’에 사는 열 가구에게 필요한 복지 제도를 골라요. 대상을 모두에게 줄지(보편적 복지), 꼭 필요한 사람에게만 줄지(선별적 복지)도 직접 정해요. 결과를 보고 우리 반의 생각을 모아 토론해요.',
   teacherPoints: [['🏘️', '학생마다 정해진 재원 안에서 복지 제도를 설계해요'], ['🧾', '도움을 받은 가구, 사각지대, 낙인 가능성이 바로 계산돼요'], ['⚖️', '보편적·선별적 복지에 대한 반 전체 입장과 근거를 모아요']],
   listHint: '방 안에서 재원(예산) 크기를 바꿀 수 있어요. 비용은 비교를 위한 수업용 단위예요.',
-  defaults: { budget: 70 },
+  defaults: { budget: 80 },
   art() {
     const ex = { health: 'on', employ: 'basic', livelihood: 'on', basicPension: 'select', child: 'all', heating: 'select' };
-    const r = evaluate(ex, 70);
+    const r = evaluate(ex, 80);
     return h('div', { class: 'stack' },
-      h('div', { class: 'row' }, h('b', { text: '새솔 마을 · 예시 설계' }), h('span', { class: 'sp' }), h('span', { class: 'tag', text: `재원 ${r.cost} / 70` })),
+      h('div', { class: 'row' }, h('b', { text: '새솔 마을 · 예시 설계' }), h('span', { class: 'sp' }), h('span', { class: 'tag', text: `재원 ${r.cost} / 80` })),
       h('div', { class: 'row', style: 'gap:6px' }, PEOPLE.map((p) => h('span', { title: p.name, style: `font-size:26px;filter:${r.byPerson[p.id].unmet.length ? 'grayscale(1) opacity(.45)' : 'none'}`, text: p.icon }))),
       bars([{ label: '채워진 필요', n: r.met, color: '#90dcca' }, { label: '사각지대', n: r.total - r.met, color: '#ff95a5' }], { total: r.total, unit: '개' }),
       h('p', { class: 'muted small', style: 'margin:0', text: '예시 화면' }));
@@ -222,7 +222,7 @@ function teacherView(ctx) {
   const area = h('div');
   const t = tabs(['📊 반 전체 설계', '⚖️ 입장과 근거', '🧑‍🎓 학생별', '📖 개념 정리'], (i) => { cur = i; draw(); });
   ctx.root.replaceChildren(h('div', { class: 'row', style: 'margin-bottom:12px' }, h('h2', { style: 'font-size:22px', text: '새솔 마을 복지 제도 설계' }), h('span', { class: 'sp' }), h('span', { class: 'muted small', text: '학생 재원 크기' }), budgetSel), statsBox, t.bar, area);
-  ctx.onMeta((m) => { budgetSel.value = String(m.budget || 70); draw(); });
+  ctx.onMeta((m) => { budgetSel.value = String(m.budget || 80); draw(); });
   ctx.sub('work', (v) => { works = Object.fromEntries(Object.entries(v || {}).map(([k, x]) => [k, parse(x)]).filter(([, x]) => x)); draw(); });
   ctx.onMembers(() => draw());
   function draw() {
