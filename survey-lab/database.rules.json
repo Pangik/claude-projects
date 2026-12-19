@@ -404,7 +404,7 @@
         "$room": {
           ".read": "auth != null && root.child('socio/'+$app+'/'+$room+'/meta/owner').val() === auth.uid",
           ".write": "auth != null && root.child('socio/'+$app+'/'+$room+'/meta/owner').val() === auth.uid",
-          ".validate": "$app.matches(/^(survey|groups|media|welfare)$/) && $room.matches(/^[A-Z2-9]{5}$/)",
+          ".validate": "$app.matches(/^(survey|groups|media|welfare|lens)$/) && $room.matches(/^[A-Z2-9]{5}$/)",
           "meta": {
             ".read": "auth != null",
             ".write": "auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && (!data.exists() || data.child('owner').val() === auth.uid)",
